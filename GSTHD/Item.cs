@@ -43,7 +43,13 @@ namespace GSTHD
             MouseDown += ProgressBehaviour.Mouse_ClickDown;
             MouseDown += DragBehaviour.Mouse_ClickDown;
             MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
-            MouseWheel += HandleMouseWheel;
+            MouseWheel += Mouse_Wheel;
+        }
+
+        private void Mouse_Wheel(object sender, MouseEventArgs e)
+        {
+            ProgressBehaviour.HandleMouseWheel(sender, e);
+            DragBehaviour.HandleMouseWheel(sender, e);
         }
 
         public void HandleMouseWheel(object sender, MouseEventArgs e)
