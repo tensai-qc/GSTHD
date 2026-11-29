@@ -32,27 +32,52 @@ namespace GSTHD
             Focus();
         }
 
+        private bool HasActiveSuggestion =>
+            Text.Length > 0 &&
+            (SelectionLength > 0 ||
+             ListSometimesHints.Any(h => h.StartsWith(Text, StringComparison.OrdinalIgnoreCase)));
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Tab && HasActiveSuggestion)
+            {
+                ValidateEntry();
+                TabNavigation.FocusNext(this);
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
         private void TextBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Enter)
             {
-                Control host = Parent is BorderedTextBox ? Parent.Parent : Parent;
-                var array = host.Controls.Find(this.Name + "_GossipStone", false);
-
-                foreach (string hint in ListSometimesHints.ToArray())
-                {
-                    if (Text.Equals(hint, StringComparison.OrdinalIgnoreCase))
-                    {
-                        Text = hint;
-                        break;
-                    }
-                }
-                if (array.Length > 0)
-                {
-                    ((GossipStone)array[0]).Mouse_ClickUp(sender, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
-                }
-                ((TextBox)sender).SelectionStart = ((TextBox)sender).Text.Length;
+                ValidateEntry();
             }
+        }
+
+        private void ValidateEntry()
+        {
+            Control host = Parent is BorderedTextBox ? Parent.Parent : Parent;
+            var array = host.Controls.Find(this.Name + "_GossipStone", false);
+
+            foreach (string hint in ListSometimesHints.ToArray())
+            {
+                if (Text.Equals(hint, StringComparison.OrdinalIgnoreCase))
+                {
+                    Text = hint;
+                    break;
+                }
+            }
+
+            if (array.Length > 0)
+            {
+                ((GossipStone)array[0]).Mouse_ClickUp(this, new MouseEventArgs(MouseButtons.Left, 1, 0, 0, 0));
+            }
+
+            SelectionStart = Text.Length;
+            SelectionLength = 0;
         }
 
         private void TextBox_KeyUp(object sender, KeyEventArgs e)

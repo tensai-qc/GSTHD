@@ -17,6 +17,9 @@ namespace GSTHD
         bool SuggestionContainerIsFocus = false;
         bool SuggestionContainerIsDisabled = false;
         Action<object, KeyEventArgs> KeyDownAction = null;
+        Action<object, KeyEventArgs> KeyUpAction = null;
+
+        bool TabValidated = false;
 
         public TextBoxCustom(Dictionary<string, string> listSuggestion, Point location, Color color, Font font, string name, Size size, string text)
         {
@@ -33,8 +36,7 @@ namespace GSTHD
                 Name = name,
                 AutoSize = false,
                 Size = size,
-                Text = text,
-                AcceptsTab = true
+                Text = text
             };
             TextBoxField.KeyUp += TextBoxCustom_KeyUp;
             TextBoxField.PreviewKeyDown += TextBoxField_PreviewKeyDown;
@@ -48,9 +50,11 @@ namespace GSTHD
                 Location = new Point(TextBoxField.Location.X, TextBoxField.Location.Y + TextBoxField.Height + 5),
                 IntegralHeight = false,
                 Width = 155,
-                Sorted = true
+                Sorted = true,
+                TabStop = false
             };
             SuggestionContainer.Items.AddRange(listSuggestion.Keys.ToArray());
+            SuggestionContainer.PreviewKeyDown += SuggestionContainer_PreviewKeyDown;
             SuggestionContainer.KeyDown += SuggestionContainer_KeyDown;
             SuggestionContainer.KeyUp += SuggestionContainer_KeyUp;
             SuggestionContainer.LostFocus += SuggestionContainer_LostFocus;
@@ -63,6 +67,20 @@ namespace GSTHD
             KeyDownAction = action;
         }
 
+        public void SetKeyUpAction(Action<object, KeyEventArgs> action)
+        {
+            KeyUpAction = action;
+        }
+
+        private bool HasSuggestion =>
+            TextBoxField.Text.Length > 0 && SuggestionContainer.Items.Count > 0;
+
+        private void CompleteWithFirstSuggestion()
+        {
+            if (!SuggestionContainer.Items.Contains(TextBoxField.Text) && SuggestionContainer.Items.Count > 0)
+                TextBoxField.Text = SuggestionContainer.Items[0].ToString();
+        }
+
         private void SuggestionContainer_LostFocus(object sender, EventArgs e)
         {
             SuggestionContainer.Hide();
@@ -70,18 +88,22 @@ namespace GSTHD
 
         private void TextBoxField_LostFocus(object sender, EventArgs e)
         {
+            TabValidated = false;
             if (!SuggestionContainerIsFocus) SuggestionContainer.Hide();
         }
 
         private void TextBoxField_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Tab)
+            if (e.KeyCode == Keys.Tab && !e.Shift && !e.Control && !e.Alt && HasSuggestion)
             {
                 e.Handled = true;
                 e.SuppressKeyPress = true;
+                TabValidated = true;
+                KeyDownAction?.Invoke(TextBoxField, new KeyEventArgs(Keys.Enter));
+                return;
             }
 
-            if(e.Control && e.KeyCode == Keys.R)
+            if (e.Control && e.KeyCode == Keys.R)
             {
                 e.Handled = true;
                 e.SuppressKeyPress = true;
@@ -90,23 +112,15 @@ namespace GSTHD
 
         private void TextBoxField_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e)
         {
-            if (e.KeyCode == Keys.Tab)
+            if (e.KeyCode == Keys.Tab && !e.Shift && !e.Control && !e.Alt && HasSuggestion)
             {
                 e.IsInputKey = true;
-                if (SuggestionContainer.Items.Count > 0)
-                {
-                    SuggestionContainer.SelectedIndex = 0;
-                    TextBoxField.Text = SuggestionContainer.Text;
-                    SuggestionContainer.Hide();
-                    SuggestionContainer.Items.Clear();
-                }
+                CompleteWithFirstSuggestion();
             }
 
             if (e.KeyCode == Keys.Enter)
             {
-                var textbox = (TextBox)sender;
-                if(!SuggestionContainer.Items.Contains(textbox.Text) && SuggestionContainer.Items.Count > 0)
-                    textbox.Text = SuggestionContainer.Items[0].ToString();
+                CompleteWithFirstSuggestion();
             }
 
             if (e.KeyCode == Keys.Down)
@@ -114,6 +128,7 @@ namespace GSTHD
                 SuggestionContainerIsFocus = true;
             }
         }
+
         private void SuggestionContainer_MouseEnter(object sender, EventArgs e)
         {
             SuggestionContainerIsFocus = true;
@@ -124,20 +139,43 @@ namespace GSTHD
             SuggestionContainerIsFocus = false;
         }
 
+        private void SuggestionContainer_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e)
+        {
+            if (e.KeyCode == Keys.Tab)
+                e.IsInputKey = true;
+        }
+
         private void SuggestionContainer_KeyDown(object sender, KeyEventArgs e)
         {
             SuggestionContainerIsFocus = true;
         }
 
+        private void AcceptSuggestionFromList()
+        {
+            if (SuggestionContainer.SelectedItem == null)
+                return;
+
+            string selectedText = SuggestionContainer.SelectedItem.ToString();
+
+            SuggestionContainerIsFocus = false;
+            SuggestionContainer.Hide();
+
+            TextBoxField.Text = selectedText;
+            TextBoxField.SelectionStart = TextBoxField.Text.Length;
+            TextBoxField.SelectionLength = 0;
+            TextBoxField.Focus();
+
+            var enterArgs = new KeyEventArgs(Keys.Enter);
+            KeyDownAction?.Invoke(TextBoxField, enterArgs);
+            KeyUpAction?.Invoke(TextBoxField, enterArgs);
+        }
+
         private void SuggestionContainer_KeyUp(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
+            if ((e.KeyCode == Keys.Enter || e.KeyCode == Keys.Tab) && SuggestionContainer.SelectedItem != null)
             {
-                TextBoxField.Text = SuggestionContainer.SelectedItem.ToString();
-                TextBoxField.Focus();
-                SuggestionContainer.Hide();
-                SuggestionContainerIsFocus = false;
-                KeyDownAction?.Invoke(TextBoxField, e);
+                e.Handled = true;
+                AcceptSuggestionFromList();
             }
         }
 
@@ -153,7 +191,12 @@ namespace GSTHD
             }
             else if (e.KeyCode == Keys.Tab)
             {
-                //Do Nothing
+                if (TabValidated)
+                {
+                    TabValidated = false;
+                    SuggestionContainer.Hide();
+                    KeyUpAction?.Invoke(TextBoxField, new KeyEventArgs(Keys.Enter));
+                }
             }
             else
             {
@@ -194,7 +237,7 @@ namespace GSTHD
             this.SuggestionContainerIsDisabled = disabled;
         }
 
-    public void NewLocation(Point newLocation, Point panelLocation)
+        public void NewLocation(Point newLocation, Point panelLocation)
         {
             TextBoxField.Location = newLocation;
             SetSuggestionsContainerLocation(panelLocation);
