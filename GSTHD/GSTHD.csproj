@@ -102,9 +102,6 @@
     <Compile Include="AppData\UserData.cs" />
     <Compile Include="Barren.cs" />
     <Compile Include="Chronometer.cs" />
-    <Compile Include="CollectedItem.cs">
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="ControlExtensions.cs" />
     <Compile Include="DragDropContent.cs" />
     <Compile Include="DraggableAutocheckElementBehaviour.cs" />

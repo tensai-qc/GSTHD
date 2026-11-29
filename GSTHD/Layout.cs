@@ -81,9 +81,9 @@ namespace GSTHD
             o.Spacing = new Size(Pos(o.Spacing.Width), Pos(o.Spacing.Height));
         }
 
-        private void ScaleObject(ObjectPointCollectedItem o)
+        private void ScaleObject(ObjectPointItem o)
         {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size);
+            ScaleObject((ObjectPoint)o);
             o.CountPosition = new Size(Pos(o.CountPosition.Width), Pos(o.CountPosition.Height));
             o.LabelFontSize = Dim(o.LabelFontSize);
         }
@@ -237,15 +237,14 @@ namespace GSTHD
                         break;
 
                     case "Items":
+                    case "CollectedItems":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPoint>(element.ToString());
+                            var obj = JsonConvert.DeserializeObject<ObjectPointItem>(element.ToString());
+                            obj.IsCounter = category.Key == "CollectedItems" || obj.DeclaresCounter;
                             ScaleObject(obj);
-
                             if (obj.Visible)
-                            {
-                                Controls.Add(new Item(obj, activeSettings));
-                            }
+                                Controls.Add(new Item(obj, activeSettings, ScaleFactor));
                         }
                         break;
 
@@ -270,16 +269,6 @@ namespace GSTHD
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(new DoubleItem(obj));
-                        }
-                        break;
-
-                    case "CollectedItems":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = JsonConvert.DeserializeObject<ObjectPointCollectedItem>(element.ToString());
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(new CollectedItem(obj, activeSettings, ScaleFactor));
                         }
                         break;
 
@@ -639,26 +628,26 @@ namespace GSTHD
         public float BackgroundImageIntensity { get; set; }
     }
 
-    public class ObjectPointCollectedItem
+    public class ObjectPointItem : ObjectPoint
     {
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public Size Size { get; set; }
         public Size CountPosition { get; set; }
-        public int CountMin { get; set; }
+        public int? CountMin { get; set; }
         public int? CountMax { get; set; }
-        public int DefaultValue { get; set; }
-        public int Step { get; set; }
+        public int? DefaultValue { get; set; }
+        public int? Step { get; set; }
         public int[] Steps { get; set; }
-        public bool Visible { get; set; }
-        public string[] ImageCollection { get; set; }
+        public bool HideMin { get; set; }
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
         public Color LabelColor { get; set; }
-        public bool HideMin { get; set; }
         public Color CountMaxLabelColor { get; set; }
+
+        [JsonIgnore] public bool IsCounter { get; set; }
+
+        [JsonIgnore]
+        public bool DeclaresCounter =>
+            CountMin.HasValue || CountMax.HasValue || DefaultValue.HasValue || Step.HasValue || Steps != null;
     }
 
     public class LayoutSettings
