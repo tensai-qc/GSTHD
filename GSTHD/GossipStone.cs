@@ -68,6 +68,7 @@ namespace GSTHD
             this.MouseMove += Mouse_Move;
             this.DragEnter += Mouse_DragEnter;
             this.DragDrop += Mouse_DragDrop;
+            this.MouseWheel += Mouse_Wheel;
 
             this.Reversable = reversable;
         }
@@ -114,9 +115,39 @@ namespace GSTHD
             }
         }
 
+        private void Mouse_Wheel(object sender, MouseEventArgs e)
+        {
+            ProgressBehaviour.HandleMouseWheel(sender, e);
+            DragBehaviour.HandleMouseWheel(sender, e);
+
+            if (e is HandledMouseEventArgs handled)
+                handled.Handled = true;
+        }
+
         public void HandleMouseWheel(object sender, MouseEventArgs e)
         {
-            return;
+            if (e.Delta == 0) return;
+
+            var scrolls = e.Delta / SystemInformation.MouseWheelScrollDelta;
+            int delta = Settings.InvertScrollWheel ? scrolls : -scrolls;
+            if (delta == 0) return;
+
+            if (HoldsImage && HeldCollection != null)
+            {
+                HeldIndex = System.Math.Max(0, System.Math.Min(HeldIndex + delta, HeldCollection.Length - 1));
+                HeldImageName = HeldCollection[HeldIndex];
+            }
+            else
+            {
+                if (ImageNames.Length == 0) return;
+
+                if (Reversable)
+                    ImageIndex = ((ImageIndex + delta) % ImageNames.Length + ImageNames.Length) % ImageNames.Length;
+                else
+                    ImageIndex = System.Math.Max(0, System.Math.Min(ImageIndex + delta, ImageNames.Length - 1));
+            }
+
+            UpdateImage();
         }
 
         private void UpdateImage()
