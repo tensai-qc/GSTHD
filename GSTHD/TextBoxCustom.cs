@@ -60,6 +60,7 @@ namespace GSTHD
             SuggestionContainer.LostFocus += SuggestionContainer_LostFocus;
             SuggestionContainer.MouseEnter += SuggestionContainer_MouseEnter;
             SuggestionContainer.MouseLeave += SuggestionContainer_MouseLeave;
+            SuggestionContainer.MouseDoubleClick += SuggestionContainer_MouseDoubleClick;
         }
 
         public void SetKeyDownAction(Action<object, KeyEventArgs> action)
@@ -137,6 +138,18 @@ namespace GSTHD
         private void SuggestionContainer_MouseLeave(object sender, EventArgs e)
         {
             SuggestionContainerIsFocus = false;
+        }
+
+        private void SuggestionContainer_MouseDoubleClick(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+                return;
+
+            int index = SuggestionContainer.IndexFromPoint(e.Location);
+            if (index == ListBox.NoMatches || SuggestionContainer.SelectedItem == null)
+                return;
+
+            AcceptSuggestionFromList();
         }
 
         private void SuggestionContainer_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e)
