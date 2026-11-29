@@ -15,7 +15,6 @@ namespace GSTHD
         private readonly DraggableAutocheckElementBehaviour<int> DragBehaviour;
 
         private readonly string[] ImageNames;
-        private int ImageIndex = 0;
         private readonly Label ItemCount;
         private Size CollectedItemSize;
         private Size CollectedItemCountPosition;
@@ -30,6 +29,17 @@ namespace GSTHD
         private readonly Color LabelColor;
         private readonly Color CountMaxLabelColor;
 
+        private int ImageIndex
+        {
+            get
+            {
+                int countIndex = Steps != null
+                    ? StepIndex
+                    : (CollectedItems - CollectedItemMin) / Step;
+                return System.Math.Max(0, System.Math.Min(countIndex, ImageNames.Length - 1));
+            }
+        }
+
         public CollectedItem(ObjectPointCollectedItem data, Settings settings, double scale = 1.0)
         {
             Settings = settings;
@@ -42,18 +52,18 @@ namespace GSTHD
             Steps = data.Steps;
             CollectedItemMin = Steps != null ? Steps[0] : data.CountMin;
             CollectedItemMax = Steps != null ? Steps[Steps.Length - 1] : data.CountMax ?? 100;
-            CollectedItemDefault = Steps != null ? Steps[0] : data.DefaultValue;
+            CollectedItemDefault = Steps != null ? Steps[0] : data.CountMin > 0 ? data.CountMin : data.DefaultValue;
             Step = data.Step == 0 ? 1 : data.Step;
             CollectedItems = Steps != null ? Steps[0] : System.Math.Min(System.Math.Max(CollectedItemMin, CollectedItemDefault), CollectedItemMax);
             HideMin = data.HideMin;
             CollectedItemSize = data.Size;
             LabelColor = data.LabelColor;
             CountMaxLabelColor = data.CountMaxLabelColor;
+            Name = data.Name;
 
             if (ImageNames.Length > 0)
             {
-                Image = ImageCache.Get(ImageNames[0]);
-                Name = ImageNames[0];
+                UpdateImage();
                 SizeMode = PictureBoxSizeMode.StretchImage;
                 Size = CollectedItemSize;
             }
@@ -105,6 +115,7 @@ namespace GSTHD
             ProgressBehaviour.HandleMouseWheel(sender, e);
             DragBehaviour.HandleMouseWheel(sender, e);
         }
+
         public void HandleMouseWheel(object sender, MouseEventArgs e)
         {
             if (e.Delta != 0)
@@ -124,8 +135,6 @@ namespace GSTHD
                     else if (CollectedItems > CollectedItemMax) CollectedItems = CollectedItemMax;
                 }
                 UpdateCount();
-                if ((Steps != null || CollectedItems == CollectedItemMin) && ImageIndex > 0) ImageIndex -= 1;
-                if (CollectedItems > CollectedItemMin && ImageIndex < ImageNames.Length - 1) ImageIndex += 1;
                 UpdateImage();
             }
         }
@@ -144,6 +153,7 @@ namespace GSTHD
 
         private void UpdateImage()
         {
+            if (ImageNames.Length == 0) return;
             Image = ImageCache.Get(ImageNames[ImageIndex]);
         }
 
@@ -156,7 +166,6 @@ namespace GSTHD
         {
             CollectedItems = state;
             UpdateCount();
-            if (state == CollectedItemMin) ImageIndex = 0;
             UpdateImage();
         }
 
@@ -173,8 +182,6 @@ namespace GSTHD
                 if (CollectedItems > CollectedItemMax) CollectedItems = CollectedItemMax;
             }
             UpdateCount();
-
-            if (ImageIndex < ImageNames.Length - 1) ImageIndex += 1;
             UpdateImage();
         }
 
@@ -191,24 +198,14 @@ namespace GSTHD
                 if (CollectedItems < CollectedItemMin) CollectedItems = CollectedItemMin;
             }
             UpdateCount();
-
-            if ((Steps != null || CollectedItems == CollectedItemMin)
-                && ImageIndex > 0
-                && StepIndex < ImageNames.Length - 1)
-            {
-                ImageIndex -= 1;
-            }
             UpdateImage();
         }
-
 
         public void ResetState()
         {
             CollectedItems = CollectedItemDefault;
             StepIndex = 0;
             UpdateCount();
-
-            ImageIndex = 0;
             UpdateImage();
         }
 
@@ -224,14 +221,7 @@ namespace GSTHD
         }
 
         public void SaveChanges() { }
-        public void CancelChanges()
-        {
-            if ((Steps != null || CollectedItems == CollectedItemMin) && ImageIndex > 0)
-            {
-                int stepIndex = Array.FindIndex(Steps, item => item == CollectedItems);
-                if (stepIndex >= ImageNames.Length) ImageIndex = ImageNames.Length - 1;
-                else ImageIndex = stepIndex;
-            }
-        }
+
+        public void CancelChanges() { }
     }
 }
