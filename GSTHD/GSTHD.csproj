@@ -94,6 +94,9 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="BorderedTextBox.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Config.cs" />
     <Compile Include="GSTHDException.cs" />
     <Compile Include="ImageCache.cs" />
@@ -143,6 +146,7 @@
     <Compile Include="Layout.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="TabNavigation.cs" />
     <Compile Include="TransparentLabel.cs">
       <SubType>Component</SubType>
     </Compile>

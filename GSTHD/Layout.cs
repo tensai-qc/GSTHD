@@ -95,9 +95,7 @@ namespace GSTHD
 
             if (o.BorderWidth > 0)
             {
-                int bw = Dim(o.BorderWidth);
-                bw = (bw + 1) / 2 * 2;
-                o.BorderWidth = System.Math.Max(2, bw);
+                o.BorderWidth = Dim(o.BorderWidth);
             }
         }
 
@@ -170,6 +168,27 @@ namespace GSTHD
                 throw new InvalidLayoutFileException(FilePath, "invalid size");
             }
             Size = new Size(Math.Max(144, Dim(Settings.Width)), Math.Max(80, Dim(Settings.Height)));
+        }
+
+        private Control CreateSometimesHint(AutoFillTextBox obj, SortedSet<string> suggestions)
+        {
+            var hint = new SometimesHint(suggestions, obj);
+
+            if (obj.BorderWidth <= 0)
+            {
+                hint.Location = new Point(obj.X, obj.Y);
+                hint.Size = new Size(obj.Width, obj.Height);
+                return hint;
+            }
+
+            return new BorderedTextBox(hint)
+            {
+                Location = new Point(obj.X, obj.Y),
+                Size = new Size(obj.Width, obj.Height),
+                BorderColor = obj.BorderColor.IsEmpty ? Color.GhostWhite : obj.BorderColor,
+                BorderThickness = (obj.BorderWidth + 1) / 2,
+                TextPadding = Dim(4),
+            };
         }
 
         public void LoadContents(Settings activeSettings, SortedSet<string> listSometimesHintsSuggestions, Dictionary<string, string> listPlacesWithTag)
@@ -344,32 +363,7 @@ namespace GSTHD
                             var obj = JsonConvert.DeserializeObject<AutoFillTextBox>(element.ToString());
                             ScaleObject(obj);
                             if (obj.Visible)
-                            {
-                                if (obj.BorderWidth > 0)
-                                {
-                                    Panel Wrapper = new Panel
-                                    {
-                                        BackColor = obj.BackColor,
-                                        Location = new Point(obj.BorderWidth / 2, obj.BorderWidth / 2),
-                                        Size = new Size(obj.Width - obj.BorderWidth, obj.Height - obj.BorderWidth),
-                                        BorderStyle = BorderStyle.None
-                                    };
-                                    Wrapper.Controls.Add(new SometimesHint(listSometimesHintsSuggestions, obj, obj.BorderWidth));
-
-                                    Panel WrapperWrapper = new Panel
-                                    {
-                                        Size = new Size(obj.Width, obj.Height),
-                                        Location = new Point(obj.X, obj.Y),
-                                        BackColor = obj.BorderColor.IsEmpty ? Color.GhostWhite : obj.BorderColor,
-                                        BorderStyle = BorderStyle.None
-                                    };
-                                    WrapperWrapper.Controls.Add(Wrapper);
-                                    WrapperWrapper.Name = "SometimesHintWrapper";
-
-                                    Controls.Add(WrapperWrapper);
-                                }
-                                else Controls.Add(new SometimesHint(listSometimesHintsSuggestions, obj, -1));
-                            }
+                                Controls.Add(CreateSometimesHint(obj, listSometimesHintsSuggestions));
                         }
                         break;
 
