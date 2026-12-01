@@ -25,6 +25,8 @@ namespace GSTHD
         LocalSettings LocalSettings;
         Layout ActiveLayout;
         Settings ActiveSettings;
+        SystemMenuSubmenu systemLayoutMenu;
+        SystemMenuSubmenu systemSettingsMenu;
 
         public MainForm()
         {
@@ -62,6 +64,31 @@ namespace GSTHD
                 Dock = DockStyle.Top
             };
             MenuBar.SetRenderer();
+            BuildSystemMenu();
+        }
+
+        private void BuildSystemMenu()
+        {
+            if (!IsHandleCreated || MenuBar == null) return;
+            systemLayoutMenu = new SystemMenuSubmenu(this, MenuBar.LayoutMenu);
+            systemSettingsMenu = new SystemMenuSubmenu(this, MenuBar.SettingsMenu);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            BuildSystemMenu();
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (systemLayoutMenu != null && systemLayoutMenu.TryInvoke(m) && systemSettingsMenu != null && systemSettingsMenu.TryInvoke(m))
+                return;
+
+            base.WndProc(ref m);
+
+            systemLayoutMenu?.RefreshChecks(m);
+            systemSettingsMenu?.RefreshChecks(m);
         }
 
         private void LoadActiveLayout()
@@ -235,6 +262,7 @@ namespace GSTHD
             ActiveLayout.BackColor = BackColor;
 
             TitleBarTheme.Apply(this, BackColor);
+            MenuBar?.SetRenderer();
         }
 
         private void SetBackImage()

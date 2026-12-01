@@ -12,6 +12,9 @@ namespace GSTHD
 {
     public class MainForm_MenuBar : Panel
     {
+        public ToolStripMenuItem LayoutMenu { get; private set; }
+        public ToolStripMenuItem SettingsMenu { get; private set; }
+
         private struct MenuItems
         {
             // File
@@ -20,31 +23,31 @@ namespace GSTHD
             public ToolStripMenuItem ShowMenuBar;
 
             // Settings
-                // Layout Settings
-                    // BackgroundColor?
-                    // Default Woth Gossip Stone Count?
-                    // Default Path Goal Count?
-                    // Default Woth Color Index?
-            
-                // Scroll Wheel
+            // Layout Settings
+            // BackgroundColor?
+            // Default Woth Gossip Stone Count?
+            // Default Path Goal Count?
+            // Default Woth Color Index?
+
+            // Scroll Wheel
             public ToolStripMenuItem InvertScrollWheel;
             public ToolStripMenuItem Wraparound;
 
-                // Drag & Drop
+            // Drag & Drop
             public ToolStripMenuItem DragButton;
             public ToolStripMenuItem AutocheckDragButton;
 
-                // Song Markers
+            // Song Markers
             public ToolStripMenuItem MoveLocation;
-                // public ToolStripMenuItem Autocheck;
+            // public ToolStripMenuItem Autocheck;
             public ToolStripMenuItem Behaviour;
 
-                // WotH
+            // WotH
             public ToolStripMenuItem EnableLastWoth;
             public ToolStripMenuItem LastWothColor;
             public ToolStripMenuItem EnableDuplicateWoth;
 
-                // Barren
+            // Barren
             public ToolStripMenuItem EnableBarrenColors;
         }
 
@@ -106,6 +109,7 @@ namespace GSTHD
             Items = new MenuItems();
 
             var layoutMenu = new ToolStripMenuItem("File");
+            LayoutMenu = layoutMenu;
             {
                 Items.Reset = new ToolStripMenuItem("Reset", null, new EventHandler(MenuBar_Reset))
                 {
@@ -128,14 +132,13 @@ namespace GSTHD
                     CheckOnClick = true,
                 };
                 layoutMenu.DropDownItems.Add(Items.ShowMenuBar);
-                
+
             }
             MenuStrip.Items.Add(layoutMenu);
 
             var optionMenu = new ToolStripMenuItem("Settings");
+            SettingsMenu = optionMenu;
             {
-
-
                 var scrollWheelSubMenu = new ToolStripMenuItem("Scroll Wheel");
                 {
                     Items.InvertScrollWheel = new ToolStripMenuItem("Invert Scroll Wheel", null, new EventHandler(MenuBar_ToggleInvertScrollWheel))
@@ -164,7 +167,7 @@ namespace GSTHD
                         AutocheckDragButtonOptions.Add(button.Key, new ToolStripMenuItem(button.Value, null, new EventHandler(MenuBar_SetAutocheckDragButton)));
                         i++;
                     }
-                    
+
                     Items.DragButton = new ToolStripMenuItem("Drag Button", null, DragButtonOptions.Values.ToArray());
                     dragDropSubMenu.DropDownItems.Add(Items.DragButton);
 
