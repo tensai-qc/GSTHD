@@ -262,6 +262,7 @@ namespace GSTHD
             ActiveLayout.BackColor = BackColor;
 
             TitleBarTheme.Apply(this, BackColor);
+            NativeMenuTheme.Apply(BackColor.GetBrightness() < 0.5f);
             MenuBar?.SetRenderer();
         }
 

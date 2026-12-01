@@ -270,21 +270,7 @@ namespace GSTHD
 
         public void SetRenderer()
         {
-            MenuStrip.BackColor = Form.BackColor;
-
-            ProfessionalColorTable theme;
-            if (MenuStrip.BackColor.GetBrightness() < 0.5)
-            {
-                MenuStrip.ForeColor = Color.White;
-                theme = new Form1_MenuBar_ColorTable_DarkTheme(MenuStrip.BackColor);
-            }
-            else
-            {
-                MenuStrip.ForeColor = Color.Black;
-                theme = new Form1_MenuBar_ColorTable_LightTheme(MenuStrip.BackColor);
-            }
-
-            MenuStrip.Renderer = new ToolStripProfessionalRenderer(theme);
+            MenuTheme.Apply(MenuStrip, Form.BackColor);
         }
 
         public void MenuBar_Reset(object sender, EventArgs e)
@@ -430,72 +416,6 @@ namespace GSTHD
             LocalSettings.LastWothColor = option.Key;
             JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
             Form.UpdateSettings();
-        }
-
-        private class Form1_MenuBar_ColorTable_LightTheme : ProfessionalColorTable
-        {
-            private readonly Color bgColor;
-
-            public Form1_MenuBar_ColorTable_LightTheme(Color bgColor)
-            {
-                this.bgColor = bgColor;
-            }
-            public override Color MenuItemSelectedGradientBegin
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R - 50, bgColor.G - 50, bgColor.B - 50); }
-            }
-            public override Color MenuItemSelectedGradientEnd
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R - 50, bgColor.G - 50, bgColor.B - 50); }
-            }
-
-            public override Color MenuItemBorder
-            {
-                get { return Color.DimGray; }
-            }
-        }
-
-        private class Form1_MenuBar_ColorTable_DarkTheme : ProfessionalColorTable
-        {
-            private readonly Color bgColor;
-
-            public Form1_MenuBar_ColorTable_DarkTheme(Color bgColor)
-            {
-                this.bgColor = bgColor;
-            }
-
-            public override Color MenuBorder
-            {
-                get { return Color.LightGray; }
-            }
-
-            public override Color MenuItemSelectedGradientBegin
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R + 50, bgColor.G + 50, bgColor.B + 50); }
-            }
-            public override Color MenuItemSelectedGradientEnd
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R + 50, bgColor.G + 50, bgColor.B + 50); }
-            }
-
-            public override Color MenuItemPressedGradientBegin
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R + 50, bgColor.G + 50, bgColor.B + 50); }
-            }
-            public override Color MenuItemPressedGradientEnd
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R + 50, bgColor.G + 50, bgColor.B + 50); }
-            }
-
-            public override Color MenuStripGradientBegin
-            {
-                get { return Color.FromArgb(bgColor.A, bgColor.R + 50, bgColor.G + 50, bgColor.B + 200); }
-            }
-
-            public override Color MenuItemBorder
-            {
-                get { return Color.LightGray; }
-            }
         }
     }
 }
