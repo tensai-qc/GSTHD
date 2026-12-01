@@ -323,6 +323,7 @@ namespace GSTHD
         {
             ActiveLayout.BackgroundImage = null;
             ControlExtensions.ClearAndDispose(ActiveLayout);
+            LoadSettings();
             ReloadActiveLayout();
             Process.GetCurrentProcess().Refresh();
         }
