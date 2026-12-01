@@ -147,6 +147,7 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="TabNavigation.cs" />
+    <Compile Include="TitleBarTheme.cs" />
     <Compile Include="TransparentLabel.cs">
       <SubType>Component</SubType>
     </Compile>

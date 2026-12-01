@@ -233,6 +233,8 @@ namespace GSTHD
             if (ActiveLayout.Settings.BackgroundColor.HasValue)
                 BackColor = ActiveLayout.Settings.BackgroundColor.Value;
             ActiveLayout.BackColor = BackColor;
+
+            TitleBarTheme.Apply(this, BackColor);
         }
 
         private void SetBackImage()
