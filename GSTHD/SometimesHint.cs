@@ -39,6 +39,13 @@ namespace GSTHD
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            // Select all here: left to the native autocomplete, Ctrl+A clears a text that matches a hint exactly
+            if (keyData == (Keys.Control | Keys.A))
+            {
+                SelectAll();
+                return true;
+            }
+
             if (keyData == Keys.Tab && HasActiveSuggestion)
             {
                 ValidateEntry();
