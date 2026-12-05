@@ -149,26 +149,7 @@ namespace GSTHD
             ActiveLayout = layout;
             oldLayout?.Dispose();
 
-            if (string.IsNullOrEmpty(layoutPath) || !Path.IsPathRooted(layoutPath))
-            {
-                LocalSettings.ActiveLayout = layoutPath;
-            }
-            else
-            {
-                string baseDir = Environment.CurrentDirectory;
-                if (!string.Equals(Path.GetPathRoot(layoutPath), Path.GetPathRoot(baseDir),
-                                StringComparison.OrdinalIgnoreCase))
-                {
-                    LocalSettings.ActiveLayout = layoutPath;
-                }
-                else
-                {
-                    var baseUri = new Uri(baseDir.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar);
-                    var fileUri = new Uri(layoutPath);
-                    LocalSettings.ActiveLayout = Uri.UnescapeDataString(baseUri.MakeRelativeUri(fileUri).ToString());
-                }
-            }
-
+            LocalSettings.ActiveLayout = layoutPath;
             JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
             PostloadLayout();
         }

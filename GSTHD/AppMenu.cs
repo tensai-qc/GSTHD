@@ -2,7 +2,9 @@
 using System;
 using System.Collections.Generic;
 using System.Drawing;
+using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace GSTHD
@@ -76,7 +78,9 @@ namespace GSTHD
         Dictionary<Settings.DragButtonOption, ToolStripMenuItem> AutocheckDragButtonOptions;
         Dictionary<Settings.SongMarkerBehaviourOption, ToolStripMenuItem> SongMarkerBehaviourOptions;
         Dictionary<KnownColor, ToolStripMenuItem> LastWothColorOptions;
-        readonly OpenFileDialog OpenLayoutDialog;
+
+        // Layouts offered by File > Load Layout: the JSON files of this folder, next to the executable
+        private const string LayoutsFolder = "Layouts";
 
         // The form's current settings: Reset replaces them with a fresh copy read from disk
         LocalSettings LocalSettings => Form.LocalSettings;
@@ -89,13 +93,6 @@ namespace GSTHD
 
             GearMenu = new ContextMenuStrip();
             GearMenu.Items.AddRange(new ToolStripItem[] { LayoutMenu, SettingsMenu });
-
-            OpenLayoutDialog = new OpenFileDialog()
-            {
-                Filter = "Layout files (*.json)|*.json|All files (*.*)|*.*",
-                Title = "Load Layout",
-                RestoreDirectory = true
-            };
 
             ReadSettings();
         }
@@ -114,11 +111,11 @@ namespace GSTHD
                 };
                 layoutMenu.DropDownItems.Add(Items.Reset);
 
-                Items.LoadLayout = new ToolStripMenuItem("Load Layout", null, new EventHandler(Menu_LoadLayout))
-                {
-                    ShortcutKeys = Keys.Control | Keys.L,
-                    ShowShortcutKeys = true,
-                };
+                Items.LoadLayout = new ToolStripMenuItem("Load Layout");
+                // Listed now so that the item has a submenu (and DropDownOpening fires); scanned again at each
+                // opening so that a layout added meanwhile shows up
+                FillLayoutList();
+                Items.LoadLayout.DropDownOpening += (s, e) => FillLayoutList();
                 layoutMenu.DropDownItems.Add(Items.LoadLayout);
             }
 
@@ -241,6 +238,8 @@ namespace GSTHD
             CheckOnly(LastWothColorOptions, LocalSettings.LastWothColor);
 
             Items.EnableBarrenColors.Checked = LocalSettings.EnableBarrenColors;
+
+            CheckActiveLayout();
         }
 
         private static void CheckOnly<T>(Dictionary<T, ToolStripMenuItem> options, T selected)
@@ -295,13 +294,59 @@ namespace GSTHD
             Form.Reset();
         }
 
+        // The order of Windows Explorer: numbers compared by value (s6 before s10), case ignored
+        [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
+        private static extern int StrCmpLogicalW(string a, string b);
+
+        private void FillLayoutList()
+        {
+            Items.LoadLayout.DropDownItems.Clear();
+
+            string[] files = Directory.Exists(LayoutsFolder) ? Directory.GetFiles(LayoutsFolder, "*.json") : new string[0];
+            Array.Sort(files, (a, b) => StrCmpLogicalW(Path.GetFileName(a), Path.GetFileName(b)));
+
+            foreach (string file in files)
+            {
+                string path = LayoutsFolder + "/" + Path.GetFileName(file);   // the form ActiveLayout is saved in
+                string name = Path.GetFileNameWithoutExtension(file).Replace("&", "&&");
+                Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem(name, null, Menu_LoadLayout) { Tag = path });
+            }
+
+            if (files.Length == 0)
+                Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("No layouts found") { Enabled = false });
+
+            CheckActiveLayout();
+        }
+
+        private void CheckActiveLayout()
+        {
+            string active = FullPath(ActiveLayoutPath(LocalSettings.ActiveLayout));
+            foreach (ToolStripMenuItem layout in Items.LoadLayout.DropDownItems)
+                if (layout.Tag is string path)
+                    layout.Checked = string.Equals(FullPath(path), active, StringComparison.OrdinalIgnoreCase);
+        }
+
+        // ActiveLayout can also be a bare layout name (see MainForm.FixLayoutPath)
+        private static string ActiveLayoutPath(string activeLayout)
+        {
+            if (string.IsNullOrEmpty(activeLayout) || File.Exists(activeLayout)) return activeLayout;
+            return Path.Combine(LayoutsFolder, activeLayout + ".json");
+        }
+
+        private static string FullPath(string path)
+        {
+            try
+            {
+                return string.IsNullOrEmpty(path) ? null : Path.GetFullPath(path);
+            }
+            catch (ArgumentException) { return null; }
+            catch (NotSupportedException) { return null; }
+        }
+
         private void Menu_LoadLayout(object sender, EventArgs e)
         {
-            if (OpenLayoutDialog.ShowDialog() == DialogResult.OK)
-            {
-                var filePath = OpenLayoutDialog.FileName;
-                Form.LoadLayout(filePath);
-            }
+            Form.LoadLayout((string)((ToolStripMenuItem)sender).Tag);
+            CheckActiveLayout();
         }
 
         private void Menu_ToggleInvertScrollWheel(object sender, EventArgs e)
