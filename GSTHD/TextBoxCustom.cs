@@ -25,7 +25,7 @@ namespace GSTHD
         {
             ListSuggestion = listSuggestion;
 
-            TextBoxField = new TextBox
+            TextBoxField = new CenteredTextBox
             {
                 Location = location,
                 BorderStyle = BorderStyle.None,

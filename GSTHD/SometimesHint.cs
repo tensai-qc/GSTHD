@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
@@ -9,7 +8,7 @@ using System.Windows.Forms.VisualStyles;
 
 namespace GSTHD
 {
-    class SometimesHint : TextBox, IFocusEntry
+    class SometimesHint : CenteredTextBox, IFocusEntry
     {
         readonly SortedSet<string> ListSometimesHints;
 
@@ -37,7 +36,6 @@ namespace GSTHD
             Focus();
         }
 
-        private const int WM_NCPAINT = 0x85;
         private const int EM_SETMARGINS = 0xD3;
         private const int EC_LEFTMARGIN = 1, EC_RIGHTMARGIN = 2;
         private const int EP_EDITBORDER_NOSCROLL = 6;
@@ -48,27 +46,12 @@ namespace GSTHD
         private Bitmap tintedBorder;
 
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
-        [DllImport("user32.dll")] private static extern IntPtr GetWindowDC(IntPtr hWnd);
-        [DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr hWnd, IntPtr hDC);
-        [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
 
-        [StructLayout(LayoutKind.Sequential)]
-        private struct RECT { public int Left, Top, Right, Bottom; }
-
-        protected override void WndProc(ref Message m)
-        {
-            // The themed border shows a blue line at the bottom while focused (and changes on hover):
-            // always draw it in its normal state instead
-            if (m.Msg == WM_NCPAINT && BorderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles &&
-                VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL)))
-            {
-                PaintNormalBorder();
-                m.Result = IntPtr.Zero;
-                return;
-            }
-
-            base.WndProc(ref m);
-        }
+        // The themed border shows a blue line at the bottom while focused (and changes on hover): drawn here,
+        // always in its normal state. Without visual styles, the native border (and the text at the top).
+        protected override bool PaintsNonClient =>
+            BorderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles &&
+            VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL));
 
         // Text margins: reset by the edit control when the font changes
         protected override void OnHandleCreated(EventArgs e)
@@ -131,41 +114,28 @@ namespace GSTHD
             return bmp;
         }
 
-        private void PaintNormalBorder()
+        protected override void PaintNonClient(Graphics g, Rectangle bounds, Rectangle client)
         {
-            GetWindowRect(Handle, out RECT window);
-            Point clientOrigin = PointToScreen(Point.Empty);
-            var bounds = new Rectangle(0, 0, window.Right - window.Left, window.Bottom - window.Top);
-            var client = new Rectangle(clientOrigin.X - window.Left, clientOrigin.Y - window.Top, ClientSize.Width, ClientSize.Height);
+            var renderer = new VisualStyleRenderer("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL);
+            Color background = Parent?.BackColor ?? BackColor;
+            if (!borderColor.IsEmpty)
+            {
+                g.DrawImageUnscaled(GetTintedBorder(renderer, bounds.Size, background), 0, 0);
+            }
+            else if (renderer.IsBackgroundPartiallyTransparent())
+            {
+                using (var brush = new SolidBrush(background)) g.FillRectangle(brush, bounds);
+                renderer.DrawBackground(g, bounds);
+            }
+            else
+            {
+                renderer.DrawBackground(g, bounds);
+            }
 
-            IntPtr hdc = GetWindowDC(Handle);
-            if (hdc == IntPtr.Zero) return;
-            try
-            {
-                using (Graphics g = Graphics.FromHdc(hdc))
-                {
-                    g.SetClip(client, CombineMode.Exclude);
-                    var renderer = new VisualStyleRenderer("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL);
-                    Color background = Parent?.BackColor ?? BackColor;
-                    if (!borderColor.IsEmpty)
-                    {
-                        g.DrawImageUnscaled(GetTintedBorder(renderer, bounds.Size, background), 0, 0);
-                    }
-                    else if (renderer.IsBackgroundPartiallyTransparent())
-                    {
-                        using (var brush = new SolidBrush(background)) g.FillRectangle(brush, bounds);
-                        renderer.DrawBackground(g, bounds);
-                    }
-                    else
-                    {
-                        renderer.DrawBackground(g, bounds);
-                    }
-                }
-            }
-            finally
-            {
-                ReleaseDC(Handle, hdc);
-            }
+            // Inside the border, around the centered line: the box's background
+            int border = System.Math.Max(0, client.X);
+            var inside = Rectangle.Inflate(bounds, -border, -border);
+            using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, inside);
         }
 
         private bool HasActiveSuggestion =>
