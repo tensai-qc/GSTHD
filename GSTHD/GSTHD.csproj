@@ -95,10 +95,15 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="AppMenu.cs" />
     <Compile Include="BorderedTextBox.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Config.cs" />
+    <Compile Include="CustomFrame.cs" />
+    <Compile Include="CustomTitleBar.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="Dpi.cs" />
     <Compile Include="GSTHDException.cs" />
     <Compile Include="ImageCache.cs" />
@@ -129,9 +134,6 @@
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="MainForm_MenuBar.cs">
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="GoMode.cs">
       <SubType>Component</SubType>
     </Compile>
@@ -150,9 +152,7 @@
     <Compile Include="Layout.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Include="SystemMenuSubmenu.cs" />
     <Compile Include="TabNavigation.cs" />
-    <Compile Include="TitleBarTheme.cs" />
     <Compile Include="TransparentLabel.cs">
       <SubType>Component</SubType>
     </Compile>

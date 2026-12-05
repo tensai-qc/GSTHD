@@ -15,7 +15,6 @@ namespace GSTHD
 
         private const Settings.SongMarkerBehaviourOption DefaultSongMarkerBehaviour = Settings.SongMarkerBehaviourOption.DropAndCheck;
 
-        public bool ShowMenuBar { get; set; } = true;
         public string ActiveLayout { get; set; } = string.Empty;
         public bool InvertScrollWheel { get; set; } = false;
         public Settings.DragButtonOption DragButton { get; set; } = Settings.DragButtonOption.Middle;

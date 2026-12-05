@@ -7,16 +7,20 @@ namespace GSTHD
 {
     static class MenuTheme
     {
-        public static void Apply(MenuStrip strip, Color background)
+        public static void Apply(ToolStripDropDown menu, Color background)
         {
             bool dark = background.GetBrightness() < 0.5f;
             Color foreground = dark ? Color.FromArgb(230, 230, 230) : Color.FromArgb(25, 25, 25);
 
-            strip.BackColor = background;
-            strip.ForeColor = foreground;
-            strip.Renderer = new ThemedRenderer(new ThemedColorTable(background, dark), dark);
+            var colors = new ThemedColorTable(background, dark);
 
-            foreach (ToolStripItem item in strip.Items)
+            // A popup menu is painted with its BackColor once set: give it the color of the dropdowns, not
+            // that of the window, which would make it look see-through.
+            menu.BackColor = colors.ToolStripDropDownBackground;
+            menu.ForeColor = foreground;
+            menu.Renderer = new ThemedRenderer(colors, dark);
+
+            foreach (ToolStripItem item in menu.Items)
                 ApplyForeColor(item, foreground);
         }
 
@@ -93,7 +97,6 @@ namespace GSTHD
 
         private class ThemedColorTable : ProfessionalColorTable
         {
-            private readonly Color surface;
             private readonly Color popup;
             private readonly Color hover;
             private readonly Color pressed;
@@ -104,7 +107,6 @@ namespace GSTHD
             {
                 int s = dark ? 1 : -1;
 
-                surface = background;
                 popup = Shade(background, 10 * s);
                 hover = Shade(background, 40 * s);
                 pressed = Shade(background, 55 * s);
@@ -120,8 +122,6 @@ namespace GSTHD
                     Math.Max(0, Math.Min(255, c.B + delta)));
             }
 
-            public override Color MenuStripGradientBegin { get { return surface; } }
-            public override Color MenuStripGradientEnd { get { return surface; } }
             public override Color ToolStripDropDownBackground { get { return popup; } }
             public override Color ImageMarginGradientBegin { get { return popup; } }
             public override Color ImageMarginGradientMiddle { get { return popup; } }

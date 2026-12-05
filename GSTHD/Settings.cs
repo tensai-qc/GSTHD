@@ -37,7 +37,6 @@ namespace GSTHD
         private readonly LocalSettings Local;
         private LayoutSettings Layout;
 
-        public bool ShowMenuBar { get => Local.ShowMenuBar; }
         public string ActiveLayout { get => Local.ActiveLayout; }
         public bool InvertScrollWheel { get => Local.InvertScrollWheel; }
         public DragButtonOption DragButton { get => Local.DragButton; }

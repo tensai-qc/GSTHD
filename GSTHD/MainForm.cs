@@ -21,16 +21,22 @@ namespace GSTHD
         readonly SortedSet<string> ListPlaces = new SortedSet<string>();
         readonly SortedSet<string> ListSometimesHintsSuggestions = new SortedSet<string>();
 
-        MainForm_MenuBar MenuBar;
-        LocalSettings LocalSettings;
+        AppMenu appMenu;
+        public LocalSettings LocalSettings { get; private set; }
         Layout ActiveLayout;
         Settings ActiveSettings;
-        SystemMenuSubmenu systemLayoutMenu;
-        SystemMenuSubmenu systemSettingsMenu;
+        CustomTitleBar titleBar;
+
+        private const int LayoutChromeWidth = 20;
+        private const int LayoutChromeHeight = 43;
 
         public MainForm()
         {
             InitializeComponent();
+
+            // Before the handle exists: Windows computes the client area (without the bar) when creating it
+            titleBar = new CustomTitleBar(this);
+            titleBar.SettingsClicked += (s, e) => appMenu?.ShowGearMenu(titleBar.SettingsButtonBottomLeft);
 
             this.FormClosing += MainForm_FormClosing;
         }
@@ -47,7 +53,7 @@ namespace GSTHD
         private void Initialize(object sender, EventArgs e)
         {
             LoadSettings();
-            LoadMenuBar();
+            LoadMenu();
             LoadActiveLayout();
         }
 
@@ -58,38 +64,48 @@ namespace GSTHD
             ActiveSettings = new Settings(LocalSettings);
         }
 
-        private void LoadMenuBar()
+        private void LoadMenu()
         {
-            MenuBar = new MainForm_MenuBar(this, LocalSettings)
-            {
-                Dock = DockStyle.Top
-            };
-            MenuBar.SetRenderer();
-            BuildSystemMenu();
-        }
-
-        private void BuildSystemMenu()
-        {
-            if (!IsHandleCreated || MenuBar == null) return;
-            systemLayoutMenu = new SystemMenuSubmenu(this, MenuBar.LayoutMenu);
-            systemSettingsMenu = new SystemMenuSubmenu(this, MenuBar.SettingsMenu);
+            appMenu = new AppMenu(this);
+            appMenu.SetRenderer();
         }
 
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
-            BuildSystemMenu();
+            CustomFrame.ApplyDecorations(this);
+            CustomFrame.ApplyTheme(this, BackColor);
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                var cp = base.CreateParams;
+                cp.Style |= 0x00020000 | 0x00080000;   // WS_MINIMIZEBOX | WS_SYSMENU
+
+                // No WS_MAXIMIZEBOX: the layout sets the window's size, so no maximizing (system menu, double
+                // click on the title bar, Win+Up), consistent with the title bar's disabled Maximize button.
+                // Same bit as WS_TABSTOP, which WinForms sets (MaximizeBox = false does not clear it here).
+                cp.Style &= ~0x00010000;
+                return cp;
+            }
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (appMenu != null && appMenu.ProcessShortcut(keyData))
+                return true;
+
+            return base.ProcessCmdKey(ref msg, keyData);
         }
 
         protected override void WndProc(ref Message m)
         {
-            if (systemLayoutMenu != null && systemLayoutMenu.TryInvoke(m) && systemSettingsMenu != null && systemSettingsMenu.TryInvoke(m))
+            if (titleBar != null && titleBar.HandleMessage(ref m, base.WndProc))
                 return;
 
             base.WndProc(ref m);
-
-            systemLayoutMenu?.RefreshChecks(m);
-            systemSettingsMenu?.RefreshChecks(m);
         }
 
         private void LoadActiveLayout()
@@ -231,16 +247,14 @@ namespace GSTHD
 
         private void SetSize()
         {
-            // The layout size includes the native frame, which Windows already sizes for the display DPI:
-            // only the Scale setting applies to it.
-            double s = ActiveLayout.UserScale;
+            double s = ActiveLayout.ScaleFactor;
 
-            int chromeW = Size.Width - ClientSize.Width;
-            int chromeH = Size.Height - ClientSize.Height;
+            // Layout sizes include the margins of the old native frame: remove them to get the visible part...
+            int visibleWidth = ActiveLayout.Size.Width - (int)System.Math.Round(LayoutChromeWidth * s);
+            int visibleHeight = ActiveLayout.Size.Height - (int)System.Math.Round(LayoutChromeHeight * s);
 
-            Size = new Size(
-                ActiveLayout.Size.Width + (int)System.Math.Round(chromeW * (1 - s)),
-                ActiveLayout.Size.Height + MenuBar.Size.Height + (int)System.Math.Round(chromeH * (1 - s)));
+            // ...and the window has no native frame anymore: its size is the client area plus the title strip.
+            Size = new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
         }
 
         private bool IsOnScreen(Point location, Size size)
@@ -264,9 +278,10 @@ namespace GSTHD
                 BackColor = ActiveLayout.Settings.BackgroundColor.Value;
             ActiveLayout.BackColor = BackColor;
 
-            TitleBarTheme.Apply(this, BackColor);
+            titleBar.ApplyTheme(BackColor);
+            CustomFrame.ApplyTheme(this, BackColor);
             NativeMenuTheme.Apply(BackColor.GetBrightness() < 0.5f);
-            MenuBar?.SetRenderer();
+            appMenu?.SetRenderer();
         }
 
         private void SetBackImage()
@@ -312,7 +327,6 @@ namespace GSTHD
             ActiveSettings.SetLayoutSettings(ActiveLayout.Settings);
 
             Controls.Add(ActiveLayout);
-            Controls.Add(MenuBar);
             SetBackImage();
         }
 
@@ -327,6 +341,7 @@ namespace GSTHD
             ActiveLayout.BackgroundImage = null;
             ControlExtensions.ClearAndDispose(ActiveLayout);
             LoadSettings();
+            appMenu.ReadSettings();
             ReloadActiveLayout();
             Process.GetCurrentProcess().Refresh();
         }
