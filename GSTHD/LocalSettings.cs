@@ -45,10 +45,21 @@ namespace GSTHD
         public KnownColor LastWothColor { get; set; } = KnownColor.BlueViolet;
         public Color GoalBackColor { get; set; } = Color.Transparent;
         public float HighDpiFontBoost { get; set; } = 5;
-        public JObject DefaultSometimesHints { get; set; }
-        public JObject DefaultItems { get; set; }
-        public JObject DefaultPanelWoth { get; set; }
-        public JObject DefaultPanelBarren { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultLabels { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultTextBoxes { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultItems { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultCollectedItems { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultSongs { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultDoubleItems { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultMedallions { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGuaranteedHints { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGossipStones { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGossipStoneGrids { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultSometimesHints { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultChronometers { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultPanelWoth { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultPanelBarren { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGoMode { get; set; }
         public MedallionLabel DefaultDungeonNames { get; set; } = new MedallionLabel()
         {
             TextCollection = new string[] { "????", "FREE", "DEKU", "DC", "JABU", "FOREST", "FIRE", "WATER", "SHADOW", "SPIRIT" },

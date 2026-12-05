@@ -70,25 +70,38 @@ namespace GSTHD
             PropertyNameComparison = StringComparison.OrdinalIgnoreCase,
         };
 
-        public JObject WithSometimesHintDefaults(JObject element) =>
-            WithDefaults(element, BuiltInSometimesHints, Local.DefaultSometimesHints, Layout?.DefaultSometimesHints);
-
-        public JObject WithItemDefaults(JObject element) =>
-            WithDefaults(element, null, Local.DefaultItems, Layout?.DefaultItems);
-
-        public JObject WithPanelWothDefaults(JObject element) =>
-            WithDefaults(element, null, Local.DefaultPanelWoth, Layout?.DefaultPanelWoth);
-
-        public JObject WithPanelBarrenDefaults(JObject element) =>
-            WithDefaults(element, null, Local.DefaultPanelBarren, Layout?.DefaultPanelBarren);
-
-        private static JObject WithDefaults(JObject element, JObject builtIn, JObject local, JObject layout)
+        public JObject WithDefaults(string category, JObject element)
         {
-            var result = builtIn != null ? (JObject)builtIn.DeepClone() : new JObject();
-            if (local != null) result.Merge(local, DefaultsMerge);
-            if (layout != null) result.Merge(layout, DefaultsMerge);
+            var result = new JObject();
+            foreach (JObject defaults in DefaultLayers(category))
+            {
+                if (defaults != null) result.Merge(defaults, DefaultsMerge);
+            }
             result.Merge(element, DefaultsMerge);
             return result;
+        }
+
+        private JObject[] DefaultLayers(string category)
+        {
+            switch (category)
+            {
+                case "Items": return new[] { Local.DefaultItems, Layout?.DefaultItems };
+                case "CollectedItems": return new[] { Local.DefaultItems, Local.DefaultCollectedItems, Layout?.DefaultItems, Layout?.DefaultCollectedItems };
+                case "SometimesHints": return new[] { BuiltInSometimesHints, Local.DefaultSometimesHints, Layout?.DefaultSometimesHints };
+                case "Labels": return new[] { Local.DefaultLabels, Layout?.DefaultLabels };
+                case "TextBoxes": return new[] { Local.DefaultTextBoxes, Layout?.DefaultTextBoxes };
+                case "Songs": return new[] { Local.DefaultSongs, Layout?.DefaultSongs };
+                case "DoubleItems": return new[] { Local.DefaultDoubleItems, Layout?.DefaultDoubleItems };
+                case "Medallions": return new[] { Local.DefaultMedallions, Layout?.DefaultMedallions };
+                case "GuaranteedHints": return new[] { Local.DefaultGuaranteedHints, Layout?.DefaultGuaranteedHints };
+                case "GossipStones": return new[] { Local.DefaultGossipStones, Layout?.DefaultGossipStones };
+                case "GossipStoneGrids": return new[] { Local.DefaultGossipStoneGrids, Layout?.DefaultGossipStoneGrids };
+                case "Chronometers": return new[] { Local.DefaultChronometers, Layout?.DefaultChronometers };
+                case "PanelWoth": return new[] { Local.DefaultPanelWoth, Layout?.DefaultPanelWoth };
+                case "PanelBarren": return new[] { Local.DefaultPanelBarren, Layout?.DefaultPanelBarren };
+                case "GoMode": return new[] { Local.DefaultGoMode, Layout?.DefaultGoMode };
+                default: return new JObject[0];
+            }
         }
 
         public Settings(LocalSettings local)

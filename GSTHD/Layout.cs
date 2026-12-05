@@ -221,7 +221,7 @@ namespace GSTHD
                     case "Labels":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<GenericLabel>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<GenericLabel>();
                             ScaleObject(obj);
 
                             if (obj.Visible)
@@ -243,7 +243,7 @@ namespace GSTHD
                     case "TextBoxes":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<GenericTextBox>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<GenericTextBox>();
                             ScaleObject(obj);
 
                             if (obj.Visible)
@@ -264,7 +264,7 @@ namespace GSTHD
                     case "CollectedItems":
                         foreach (var element in category.Value)
                         {
-                            var obj = activeSettings.WithItemDefaults((JObject)element).ToObject<ObjectPointItem>();
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointItem>();
                             obj.IsCounter = category.Key == "CollectedItems" || obj.DeclaresCounter;
                             ScaleObject(obj);
                             if (obj.Visible)
@@ -275,7 +275,7 @@ namespace GSTHD
                     case "Songs":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPointSong>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointSong>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -289,7 +289,7 @@ namespace GSTHD
                     case "DoubleItems":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPoint>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPoint>();
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(new DoubleItem(obj));
@@ -299,7 +299,7 @@ namespace GSTHD
                     case "Medallions":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPointMedallion>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointMedallion>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -316,7 +316,7 @@ namespace GSTHD
                     case "GuaranteedHints":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPoint>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPoint>();
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(new GuaranteedHint(obj));
@@ -326,7 +326,7 @@ namespace GSTHD
                     case "GossipStones":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPoint>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPoint>();
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(new GossipStone(obj, activeSettings, false, Color.Transparent));
@@ -336,7 +336,7 @@ namespace GSTHD
                     case "GossipStoneGrids":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPointGrid>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointGrid>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -365,7 +365,7 @@ namespace GSTHD
                     case "SometimesHints":
                         foreach (var element in category.Value)
                         {
-                            var obj = activeSettings.WithSometimesHintDefaults((JObject)element).ToObject<AutoFillTextBox>();
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<AutoFillTextBox>();
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(CreateSometimesHint(obj, listSometimesHintsSuggestions));
@@ -375,7 +375,7 @@ namespace GSTHD
                     case "Chronometers":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<AutoFillTextBox>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<AutoFillTextBox>();
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(new Chronometer(obj).ChronoLabel);
@@ -385,7 +385,7 @@ namespace GSTHD
                     case "PanelWoth":
                         foreach (var element in category.Value)
                         {
-                            var obj = activeSettings.WithPanelWothDefaults((JObject)element).ToObject<ObjectPanelWotH>();
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPanelWotH>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -402,7 +402,7 @@ namespace GSTHD
                     case "PanelBarren":
                         foreach (var element in category.Value)
                         {
-                            var obj = activeSettings.WithPanelBarrenDefaults((JObject)element).ToObject<ObjectPanelBarren>();
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPanelBarren>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -419,7 +419,7 @@ namespace GSTHD
                     case "GoMode":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPointGoMode>(element.ToString());
+                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointGoMode>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -674,10 +674,21 @@ namespace GSTHD
         public string[] BarrenColors { get; set; }
         public int? DefaultWothColorIndex { get; set; }
         public MedallionLabel DefaultDungeonNames { get; set; } = null;
-        public JObject DefaultSometimesHints { get; set; } = null;
-        public JObject DefaultItems { get; set; } = null;
-        public JObject DefaultPanelWoth { get; set; } = null;
-        public JObject DefaultPanelBarren { get; set; } = null;
+        public JObject DefaultLabels { get; set; }
+        public JObject DefaultTextBoxes { get; set; }
+        public JObject DefaultItems { get; set; }
+        public JObject DefaultCollectedItems { get; set; }
+        public JObject DefaultSongs { get; set; }
+        public JObject DefaultDoubleItems { get; set; }
+        public JObject DefaultMedallions { get; set; }
+        public JObject DefaultGuaranteedHints { get; set; }
+        public JObject DefaultGossipStones { get; set; }
+        public JObject DefaultGossipStoneGrids { get; set; }
+        public JObject DefaultSometimesHints { get; set; }
+        public JObject DefaultChronometers { get; set; }
+        public JObject DefaultPanelWoth { get; set; }
+        public JObject DefaultPanelBarren { get; set; }
+        public JObject DefaultGoMode { get; set; }
         public Color? DefaultGoalBackColor { get; set; }
     }
 
