@@ -116,7 +116,7 @@ namespace GSTHD
             {
                 ForeColor = data.LabelColor,
                 BackColor = data.LabelBackColor,
-                Font = new Font(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle),
+                Font = Dpi.CreateFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, data.LabelHighDpiFontBoost),
                 Width = data.Width,
                 Height = data.LabelHeight,
             };
@@ -126,7 +126,7 @@ namespace GSTHD
                 PlacesWithTag,
                 new Point(0, 0),
                 data.TextBoxBackColor,
-                new Font(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle),
+                Dpi.CreateFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, data.TextBoxHighDpiFontBoost),
                 data.TextBoxName,
                 new Size(data.Width, data.TextBoxHeight),
                 data.TextBoxText
@@ -146,7 +146,7 @@ namespace GSTHD
             {
                 ForeColor = data.LabelColor,
                 BackColor = data.LabelBackColor,
-                Font = new Font(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle),
+                Font = Dpi.CreateFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, data.LabelHighDpiFontBoost),
                 Width = data.LabelWidth,
                 Height = data.LabelHeight
             };
@@ -156,7 +156,7 @@ namespace GSTHD
                     PlacesWithTag,
                     new Point(0, 0),
                     data.TextBoxBackColor,
-                    new Font(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle),
+                    Dpi.CreateFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, data.TextBoxHighDpiFontBoost),
                     data.TextBoxName,
                     new Size(data.TextBoxWidth, data.TextBoxHeight),
                     data.TextBoxText

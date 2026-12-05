@@ -54,6 +54,7 @@ namespace GSTHD
         private void LoadSettings()
         {
             LocalSettings = LoadLocalSettings();
+            Dpi.FontBoost = LocalSettings.HighDpiFontBoost / 100.0;
             ActiveSettings = new Settings(LocalSettings);
         }
 
@@ -230,7 +231,9 @@ namespace GSTHD
 
         private void SetSize()
         {
-            double s = ActiveLayout.ScaleFactor;
+            // The layout size includes the native frame, which Windows already sizes for the display DPI:
+            // only the Scale setting applies to it.
+            double s = ActiveLayout.UserScale;
 
             int chromeW = Size.Width - ClientSize.Width;
             int chromeH = Size.Height - ClientSize.Height;

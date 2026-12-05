@@ -24,10 +24,15 @@ namespace GSTHD
         public JObject Json;
         public LayoutSettings Settings;
         private GoMode goModeControl;
-        public double ScaleFactor => Math.Max(1, Math.Min(100, Settings.Scale)) / 100.0;
+        public double UserScale => Math.Max(1, Math.Min(100, Settings.Scale)) / 100.0;
+        public double ScaleFactor => UserScale * Dpi.Scale;
+
         private int Pos(int v) => (int)Math.Round(v * ScaleFactor);
         private int Dim(int v) => v <= 0 ? v : Math.Max(1, Pos(v));
         private Size Dim(Size s) => new Size(Dim(s.Width), Dim(s.Height));
+
+        // Font sizes are in points, which already follow the display DPI: only the Scale setting applies.
+        private int FontDim(int v) => v <= 0 ? v : Math.Max(1, (int)Math.Round(v * UserScale));
 
         public Layout(string filePath)
         {
@@ -56,11 +61,11 @@ namespace GSTHD
             }
         }
 
-        private void ScaleObject(GenericLabel o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.FontSize = Dim(o.FontSize); }
+        private void ScaleObject(GenericLabel o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.FontSize = FontDim(o.FontSize); }
 
         private void ScaleObject(GenericTextBox o)
         {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height); o.FontSize = Dim(o.FontSize);
+            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height); o.FontSize = FontDim(o.FontSize);
         }
 
         private void ScaleObject(ObjectPoint o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size); }
@@ -72,7 +77,7 @@ namespace GSTHD
         private void ScaleObject(ObjectPointMedallion o)
         {
             o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size);
-            if (o.Label?.FontSize != null) o.Label.FontSize = Dim(o.Label.FontSize.Value);
+            if (o.Label?.FontSize != null) o.Label.FontSize = FontDim(o.Label.FontSize.Value);
         }
 
         private void ScaleObject(ObjectPointGrid o)
@@ -85,13 +90,13 @@ namespace GSTHD
         {
             ScaleObject((ObjectPoint)o);
             o.CountPosition = new Size(Pos(o.CountPosition.Width), Pos(o.CountPosition.Height));
-            o.LabelFontSize = Dim(o.LabelFontSize);
+            o.LabelFontSize = FontDim(o.LabelFontSize);
         }
 
         private void ScaleObject(AutoFillTextBox o)
         {
             o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
-            o.FontSize = Dim(o.FontSize);
+            o.FontSize = FontDim(o.FontSize);
 
             if (o.BorderWidth > 0)
             {
@@ -102,8 +107,8 @@ namespace GSTHD
         private void ScaleObject(ObjectPanelWotH o)
         {
             o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
-            o.TextBoxHeight = Dim(o.TextBoxHeight); o.TextBoxFontSize = Dim(o.TextBoxFontSize);
-            o.LabelHeight = Dim(o.LabelHeight); o.LabelFontSize = Dim(o.LabelFontSize);
+            o.TextBoxHeight = Dim(o.TextBoxHeight); o.TextBoxFontSize = FontDim(o.TextBoxFontSize);
+            o.LabelHeight = Dim(o.LabelHeight); o.LabelFontSize = FontDim(o.LabelFontSize);
             o.GossipStoneSize = Dim(o.GossipStoneSize); o.GossipStoneSpacing = Pos(o.GossipStoneSpacing);
             o.PathGoalSpacing = Pos(o.PathGoalSpacing);
         }
@@ -111,8 +116,8 @@ namespace GSTHD
         private void ScaleObject(ObjectPanelBarren o)
         {
             o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
-            o.TextBoxWidth = Dim(o.TextBoxWidth); o.TextBoxHeight = Dim(o.TextBoxHeight); o.TextBoxFontSize = Dim(o.TextBoxFontSize);
-            o.LabelWidth = Dim(o.LabelWidth); o.LabelHeight = Dim(o.LabelHeight); o.LabelFontSize = Dim(o.LabelFontSize);
+            o.TextBoxWidth = Dim(o.TextBoxWidth); o.TextBoxHeight = Dim(o.TextBoxHeight); o.TextBoxFontSize = FontDim(o.TextBoxFontSize);
+            o.LabelWidth = Dim(o.LabelWidth); o.LabelHeight = Dim(o.LabelHeight); o.LabelFontSize = FontDim(o.LabelFontSize);
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)
@@ -157,7 +162,7 @@ namespace GSTHD
             Settings = JsonConvert.DeserializeObject<LayoutSettings>(settingsToken.ToString());
             if (Settings.DefaultDungeonNames?.FontSize != null)
             {
-                Settings.DefaultDungeonNames.FontSize = Dim(Settings.DefaultDungeonNames.FontSize.Value);
+                Settings.DefaultDungeonNames.FontSize = FontDim(Settings.DefaultDungeonNames.FontSize.Value);
             }
         }
 
@@ -226,7 +231,7 @@ namespace GSTHD
                                     Text = obj.Text,
                                     Left = obj.X,
                                     Top = obj.Y,
-                                    Font = new Font(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle),
+                                    Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle, obj.HighDpiFontBoost),
                                     ForeColor = Color.FromName(obj.Color),
                                     BackColor = Color.Transparent,
                                     AutoSize = true,
@@ -246,7 +251,7 @@ namespace GSTHD
                                 Controls.Add(new TextBox()
                                 {
                                     BackColor = obj.BackColor,
-                                    Font = new Font(obj.FontName, obj.FontSize, obj.FontStyle),
+                                    Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle, obj.HighDpiFontBoost),
                                     ForeColor = obj.FontColor,
                                     Size = new Size(obj.Width, obj.Height),
                                     Location = new Point(obj.X, obj.Y),
@@ -443,6 +448,7 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
+        public float? HighDpiFontBoost { get; set; }
         public string Color { get; set; }
         public bool Visible { get; set; }
     }
@@ -456,6 +462,7 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
+        public float? HighDpiFontBoost { get; set; }
         public Color FontColor { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
@@ -496,6 +503,7 @@ namespace GSTHD
         public int? FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle? FontStyle { get; set; }
+        public float? HighDpiFontBoost { get; set; }
     }
 
     public class ObjectPointMedallion
@@ -534,6 +542,7 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
+        public float? HighDpiFontBoost { get; set; }
         public Color FontColor { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
@@ -558,6 +567,7 @@ namespace GSTHD
         public string TextBoxFontName { get; set; }
         public int TextBoxFontSize { get; set; }
         public FontStyle TextBoxFontStyle { get; set; }
+        public float? TextBoxHighDpiFontBoost { get; set; }
         public int TextBoxHeight { get; set; }
         public string TextBoxText { get; set; }
 
@@ -566,6 +576,7 @@ namespace GSTHD
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
+        public float? LabelHighDpiFontBoost { get; set; }
         public int LabelHeight { get; set; }
 
         public Size GossipStoneSize { get; set; }
@@ -597,6 +608,7 @@ namespace GSTHD
         public string TextBoxFontName { get; set; }
         public int TextBoxFontSize { get; set; }
         public FontStyle TextBoxFontStyle { get; set; }
+        public float? TextBoxHighDpiFontBoost { get; set; }
         public int TextBoxWidth { get; set; }
         public int TextBoxHeight { get; set; }
         public string TextBoxText { get; set; }
@@ -606,6 +618,7 @@ namespace GSTHD
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
+        public float? LabelHighDpiFontBoost { get; set; }
         public int LabelWidth { get; set; }
         public int LabelHeight { get; set; }
     }
@@ -634,6 +647,7 @@ namespace GSTHD
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
+        public float? LabelHighDpiFontBoost { get; set; }
         public Color LabelColor { get; set; }
         public Color CountMaxLabelColor { get; set; }
 

@@ -46,6 +46,8 @@ namespace GSTHD
                     data.Label.FontSize = Settings.DefaultDungeonNames.FontSize;
                 if (!data.Label.FontStyle.HasValue)
                     data.Label.FontStyle = Settings.DefaultDungeonNames.FontStyle;
+                if (!data.Label.HighDpiFontBoost.HasValue)
+                    data.Label.HighDpiFontBoost = Settings.DefaultDungeonNames.HighDpiFontBoost;
             }
 
             DungeonNames = data.Label.TextCollection;
@@ -76,11 +78,13 @@ namespace GSTHD
 
             SelectedDungeon = new TransparentLabel
             {
-                Font = new Font(new FontFamily(data.Label.FontName), data.Label.FontSize.Value, data.Label.FontStyle.Value),
+                Font = Dpi.CreateFont(new FontFamily(data.Label.FontName), data.Label.FontSize.Value, data.Label.FontStyle.Value,
+                    data.Label.HighDpiFontBoost),
                 Text = DungeonNames[DefaultDungeonIndex],
                 BackColor = Color.Transparent,
                 ForeColor = Color.White,
                 AutoSize = true,
+                BackdropOpacity = 100,
             };
 
             SelectedDungeon.Location = new Point(Location.X + Size.Width / 2, (int)(Location.Y + Size.Height * 0.75));
@@ -145,6 +149,7 @@ namespace GSTHD
         private void UpdateImage()
         {
             Image = ImageCache.Get(ImageNames[ImageIndex]);
+            SelectedDungeon?.Invalidate();
         }
 
         public int GetState()

@@ -60,6 +60,10 @@ namespace GSTHD
         public Color GoalBackColor { get => Local.GoalBackColor; }
         public MedallionLabel DefaultDungeonNames { get; private set; }
 
+        // Built into the application, under the user's and the layout's defaults. The sometimes hints keep
+        // their exact size on scaled displays: their text already filled the boxes.
+        private static readonly JObject BuiltInSometimesHints = new JObject { ["HighDpiFontBoost"] = 0 };
+
         private static readonly JsonMergeSettings DefaultsMerge = new JsonMergeSettings
         {
             MergeArrayHandling = MergeArrayHandling.Replace,
@@ -68,20 +72,20 @@ namespace GSTHD
         };
 
         public JObject WithSometimesHintDefaults(JObject element) =>
-            WithDefaults(element, Local.DefaultSometimesHints, Layout?.DefaultSometimesHints);
+            WithDefaults(element, BuiltInSometimesHints, Local.DefaultSometimesHints, Layout?.DefaultSometimesHints);
 
         public JObject WithItemDefaults(JObject element) =>
-            WithDefaults(element, Local.DefaultItems, Layout?.DefaultItems);
+            WithDefaults(element, null, Local.DefaultItems, Layout?.DefaultItems);
 
         public JObject WithPanelWothDefaults(JObject element) =>
-            WithDefaults(element, Local.DefaultPanelWoth, Layout?.DefaultPanelWoth);
+            WithDefaults(element, null, Local.DefaultPanelWoth, Layout?.DefaultPanelWoth);
 
         public JObject WithPanelBarrenDefaults(JObject element) =>
-            WithDefaults(element, Local.DefaultPanelBarren, Layout?.DefaultPanelBarren);
+            WithDefaults(element, null, Local.DefaultPanelBarren, Layout?.DefaultPanelBarren);
 
-        private static JObject WithDefaults(JObject element, JObject local, JObject layout)
+        private static JObject WithDefaults(JObject element, JObject builtIn, JObject local, JObject layout)
         {
-            var result = new JObject();
+            var result = builtIn != null ? (JObject)builtIn.DeepClone() : new JObject();
             if (local != null) result.Merge(local, DefaultsMerge);
             if (layout != null) result.Merge(layout, DefaultsMerge);
             result.Merge(element, DefaultsMerge);
@@ -121,6 +125,7 @@ namespace GSTHD
             DefaultDungeonNames.FontName = Layout.DefaultDungeonNames.FontName ?? Local.DefaultDungeonNames.FontName;
             DefaultDungeonNames.FontSize = Layout.DefaultDungeonNames.FontSize.GetValueOrDefault(Local.DefaultDungeonNames.FontSize.Value);
             DefaultDungeonNames.FontStyle = Layout.DefaultDungeonNames.FontStyle.GetValueOrDefault(Local.DefaultDungeonNames.FontStyle.Value);
+            DefaultDungeonNames.HighDpiFontBoost = Layout.DefaultDungeonNames.HighDpiFontBoost ?? Local.DefaultDungeonNames.HighDpiFontBoost;
         }
 
         private void UpdateFromLocal()
@@ -131,6 +136,7 @@ namespace GSTHD
             DefaultDungeonNames.FontName = Local.DefaultDungeonNames.FontName;
             DefaultDungeonNames.FontSize = Local.DefaultDungeonNames.FontSize;
             DefaultDungeonNames.FontStyle = Local.DefaultDungeonNames.FontStyle;
+            DefaultDungeonNames.HighDpiFontBoost = Local.DefaultDungeonNames.HighDpiFontBoost;
         }
     }
 }

@@ -105,10 +105,12 @@ namespace GSTHD
                     BackColor = Color.Transparent,
                     BorderStyle = BorderStyle.None,
                     Text = HideMin && Count == CountMin ? "" : Count.ToString(),
-                    Font = new Font(
+                    Font = Dpi.CreateFont(
                         data.LabelFontName ?? SystemFonts.DefaultFont.Name,
-                        data.LabelFontSize > 0 ? data.LabelFontSize : System.Math.Max(1, (int)System.Math.Round(10 * scale)),
-                        data.LabelFontStyle),
+                        // scale includes the display DPI, which a size in points already follows
+                        data.LabelFontSize > 0 ? data.LabelFontSize : System.Math.Max(1, (int)System.Math.Round(10 * scale / Dpi.Scale)),
+                        data.LabelFontStyle,
+                        data.LabelHighDpiFontBoost),
                     ForeColor = data.LabelColor,
                     AutoSize = false,
                     TextAlign = ContentAlignment.MiddleCenter,

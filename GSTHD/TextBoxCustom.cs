@@ -47,9 +47,9 @@ namespace GSTHD
             SuggestionContainer = new ListBox
             {
                 Visible = false,
-                Location = new Point(TextBoxField.Location.X, TextBoxField.Location.Y + TextBoxField.Height + 5),
+                Location = new Point(TextBoxField.Location.X, TextBoxField.Location.Y + TextBoxField.Height + Dpi.Px(5)),
                 IntegralHeight = false,
-                Width = 155,
+                Width = Dpi.Px(155),
                 Sorted = true,
                 TabStop = false
             };

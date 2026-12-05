@@ -28,7 +28,7 @@ namespace GSTHD
             {
                 BackColor = Color.Transparent,
                 AutoSize = true,
-                Font = new Font(data.FontName, data.FontSize, data.FontStyle),
+                Font = Dpi.CreateFont(data.FontName, data.FontSize, data.FontStyle, data.HighDpiFontBoost),
                 ForeColor = data.FontColor,
                 Location = new Point(data.X, data.Y),
                 Name = "label_Chrono",

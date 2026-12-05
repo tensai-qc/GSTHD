@@ -14,6 +14,7 @@ namespace GSTHD
         [STAThread]
         static void Main()
         {
+            Dpi.EnableAwareness();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());
