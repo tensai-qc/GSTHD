@@ -97,11 +97,7 @@ namespace GSTHD
         {
             o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
             o.FontSize = FontDim(o.FontSize);
-
-            if (o.BorderWidth > 0)
-            {
-                o.BorderWidth = Dim(o.BorderWidth);
-            }
+            o.TextPadding = Dim(o.TextPadding);
         }
 
         private void ScaleObject(ObjectPanelWotH o)
@@ -177,22 +173,10 @@ namespace GSTHD
 
         private Control CreateSometimesHint(AutoFillTextBox obj, SortedSet<string> suggestions)
         {
-            var hint = new SometimesHint(suggestions, obj);
-
-            if (obj.BorderWidth <= 0)
-            {
-                hint.Location = new Point(obj.X, obj.Y);
-                hint.Size = new Size(obj.Width, obj.Height);
-                return hint;
-            }
-
-            return new BorderedTextBox(hint)
+            return new SometimesHint(suggestions, obj)
             {
                 Location = new Point(obj.X, obj.Y),
                 Size = new Size(obj.Width, obj.Height),
-                BorderColor = obj.BorderColor.IsEmpty ? Color.GhostWhite : obj.BorderColor,
-                BorderThickness = (obj.BorderWidth + 1) / 2,
-                TextPadding = Dim(4),
             };
         }
 
@@ -547,7 +531,7 @@ namespace GSTHD
         public int Width { get; set; }
         public int Height { get; set; }
         public Color BorderColor { get; set; }
-        public int BorderWidth { get; set; }
+        public int TextPadding { get; set; }
     }
 
     public class ObjectPanelWotH

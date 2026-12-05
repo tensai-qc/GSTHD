@@ -96,9 +96,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppMenu.cs" />
-    <Compile Include="BorderedTextBox.cs">
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="Config.cs" />
     <Compile Include="CustomFrame.cs" />
     <Compile Include="CustomTitleBar.cs">

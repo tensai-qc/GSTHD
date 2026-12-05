@@ -61,7 +61,7 @@ namespace GSTHD
 
         // Built into the application, under the user's and the layout's defaults. The sometimes hints keep
         // their exact size on scaled displays: their text already filled the boxes.
-        private static readonly JObject BuiltInSometimesHints = new JObject { ["HighDpiFontBoost"] = 0 };
+        private static readonly JObject BuiltInSometimesHints = new JObject { ["HighDpiFontBoost"] = 0, ["TextPadding"] = 4 };
 
         private static readonly JsonMergeSettings DefaultsMerge = new JsonMergeSettings
         {
