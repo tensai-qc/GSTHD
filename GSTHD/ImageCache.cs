@@ -15,8 +15,18 @@ namespace GSTHD
                 return cached;
 
             Image copy;
-            using (var fromFile = Image.FromFile(@"Resources/" + fileName))
-                copy = new Bitmap(fromFile);
+            try
+            {
+                using (var fromFile = Image.FromFile(@"Resources/" + fileName))
+                    copy = new Bitmap(fromFile);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is OutOfMemoryException || ex is ArgumentException)
+            {
+                // Missing or unreadable (Image.FromFile throws OutOfMemoryException for invalid files):
+                // an empty image, reported once in the load warning
+                LoadWarnings.MissingImage(fileName);
+                copy = new Bitmap(32, 32);
+            }
 
             Cache[fileName] = copy;
             return copy;

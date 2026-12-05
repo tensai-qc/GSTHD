@@ -47,6 +47,13 @@ namespace GSTHD
 
         private void BuildFrames(string file, double scale, float intensity)
         {
+            // Missing glow image: no glow (reported in the load warning)
+            if (!System.IO.File.Exists(@"Resources/" + file))
+            {
+                LoadWarnings.MissingImage(file);
+                return;
+            }
+
             using (var src = Image.FromFile(@"Resources/" + file))
             {
                 if (src.Width != src.Height)

@@ -126,6 +126,7 @@ namespace GSTHD
 
             ActiveLayout = layout;
             PostloadLayout();
+            ShowLoadWarnings();
         }
 
         public void LoadLayout(string layoutPath)
@@ -152,6 +153,7 @@ namespace GSTHD
             LocalSettings.ActiveLayout = layoutPath;
             JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
             PostloadLayout();
+            ShowLoadWarnings();
         }
 
         public void ReloadActiveLayout()
@@ -175,6 +177,7 @@ namespace GSTHD
             ActiveLayout = layout;
             oldLayout?.Dispose();
             PostloadLayout();
+            ShowLoadWarnings();
         }
 
         private LocalSettings LoadLocalSettings()
@@ -189,16 +192,7 @@ namespace GSTHD
                 ListPlacesWithTag.Add(property.Key, property.Value.ToString());
             }
 
-            ListSometimesHintsSuggestions.Clear();
-            JObject json_hints = JObject.Parse(File.ReadAllText(@"sometimes_hints.json"));
-            foreach (var categorie in json_hints)
-            {
-                foreach (var hint in categorie.Value)
-                {
-                    ListSometimesHintsSuggestions.Add(hint.ToString());
-                }
-            }
-
+            // Sometimes hints (layout's file or sometimes_hints.json): read with each layout, see Layout.LoadSometimesHints
             return JsonIO.Read<LocalSettings>(LocalSettings.LocalSettingsFileName);
         }
 
@@ -217,13 +211,33 @@ namespace GSTHD
             else throw new FilesNotFoundException(layoutPath, fixedPath);
         }
 
+        /// <summary>
+        /// Loads the layout; missing images are collected (LoadWarnings) and
+        /// shown by ShowLoadWarnings once the layout is displayed. Fatal errors throw.
+        /// </summary>
         private Layout PreloadLayout(string layoutPath)
         {
-            var path = FixLayoutPath(layoutPath);
+            LoadWarnings.Begin();
+            try
+            {
+                var path = FixLayoutPath(layoutPath);
 
-            var layout = new Layout(path);
-            layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
-            return layout;
+                var layout = new Layout(path);
+                LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
+                layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
+                return layout;
+            }
+            catch
+            {
+                LoadWarnings.Discard();
+                throw;
+            }
+        }
+
+        private void ShowLoadWarnings()
+        {
+            // After the layout is shown, so the user sees what is missing
+            BeginInvoke((Action)(() => LoadWarnings.End(this)));
         }
 
         private void SetSize()

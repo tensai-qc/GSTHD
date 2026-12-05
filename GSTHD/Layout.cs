@@ -180,9 +180,48 @@ namespace GSTHD
             };
         }
 
+        private const string RootSometimesHintsFile = "sometimes_hints.json";
+
+        /// <summary>
+        /// Autocomplete list of the sometimes hints: the layout's file ("Sometimes", without .json), else
+        /// sometimes_hints.json next to the exe, else none (no autocomplete). Silent: no warning, no error.
+        /// </summary>
+        private void LoadSometimesHints(SortedSet<string> hints)
+        {
+            string layoutFile = Json["Sometimes"]?.Type == JTokenType.String ? (string)Json["Sometimes"] + ".json" : null;
+            if (layoutFile != null && ReadSometimesHints(layoutFile, hints)) return;
+            if (ReadSometimesHints(RootSometimesHintsFile, hints)) return;
+            hints.Clear();
+        }
+
+        /// <summary>Replaces the list with a sometimes hints file; false (list unspecified) if missing or unreadable.</summary>
+        private static bool ReadSometimesHints(string path, SortedSet<string> hints)
+        {
+            hints.Clear();
+            if (!File.Exists(path)) return false;
+
+            try
+            {
+                foreach (var category in JObject.Parse(File.ReadAllText(path)))
+                {
+                    foreach (var hint in category.Value)
+                    {
+                        hints.Add(hint.ToString());
+                    }
+                }
+                return true;
+            }
+            catch (Exception ex) when (ex is JsonReaderException || ex is InvalidOperationException || ex is IOException)
+            {
+                return false;
+            }
+        }
+
         public void LoadContents(Settings activeSettings, SortedSet<string> listSometimesHintsSuggestions, Dictionary<string, string> listPlacesWithTag)
         {
             activeSettings.SetLayoutSettings(Settings);
+            LoadSometimesHints(listSometimesHintsSuggestions);
+            LoadWarnings.CheckImages(Json);
 
             GoMode goMode = null;
 
@@ -191,15 +230,6 @@ namespace GSTHD
                 switch (category.Key)
                 {
                     case "Sometimes":
-                        listSometimesHintsSuggestions.Clear();
-                        JObject json_hints = JObject.Parse(File.ReadAllText(category.Value + ".json"));
-                        foreach (var categorie in json_hints)
-                        {
-                            foreach (var hint in categorie.Value)
-                            {
-                                listSometimesHintsSuggestions.Add(hint.ToString());
-                            }
-                        }
                         break;
 
                     case "Labels":
