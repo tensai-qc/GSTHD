@@ -36,6 +36,10 @@ namespace GSTHD
 
             // Before the handle exists: Windows computes the client area (without the bar) when creating it
             titleBar = new CustomTitleBar(this);
+
+            // "Gossip Stones Tracker HD v0.9" -> "GSTHD v0.9" when the window is too narrow for the full title
+            int version = Text.LastIndexOf(" v", StringComparison.Ordinal);
+            titleBar.ShortTitle = "GSTHD" + (version >= 0 ? Text.Substring(version) : "");
             titleBar.SettingsClicked += (s, e) => appMenu?.ShowGearMenu(titleBar.SettingsButtonBottomLeft);
 
             this.FormClosing += MainForm_FormClosing;

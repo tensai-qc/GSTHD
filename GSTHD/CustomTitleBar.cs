@@ -190,6 +190,18 @@ namespace GSTHD
             return CreateFont(-pixels, 0, 0, 0, FW_NORMAL, 0, 0, 0, DEFAULT_CHARSET, 0, 0, ANTIALIASED_QUALITY, 0, face);
         }
 
+        private const uint DT_CALCRECT = 0x400;
+
+        /// <summary>Shown instead of the window's text when that one does not fit (narrow layouts).</summary>
+        public string ShortTitle { get; set; }
+
+        private static int TextWidth(IntPtr hdc, string text)
+        {
+            var rect = new RECT();
+            DrawText(hdc, text, text.Length, ref rect, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX | DT_CALCRECT);
+            return rect.Right - rect.Left;
+        }
+
         // Drawn with GDI rather than GDI+ (Graphics.DrawString): GDI fits the stems of the letters to whole
         // pixels, as for the native caption, where GDI+ spreads them over two half-lit pixels and the text
         // looks blurry.
@@ -202,8 +214,13 @@ namespace GSTHD
                 SetBkMode(hdc, TRANSPARENT);
                 SetTextColor(hdc, CustomFrame.ToColorRef(color));
 
+                // Narrow layouts: the short title rather than a cut one
+                string title = form.Text;
+                if (!string.IsNullOrEmpty(ShortTitle) && TextWidth(hdc, title) > area.Width)
+                    title = ShortTitle;
+
                 var rect = new RECT { Left = area.Left, Top = area.Top, Right = area.Right, Bottom = area.Bottom };
-                DrawText(hdc, form.Text, form.Text.Length, ref rect,
+                DrawText(hdc, title, title.Length, ref rect,
                     DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX | DT_END_ELLIPSIS);
 
                 SelectObject(hdc, previous);
