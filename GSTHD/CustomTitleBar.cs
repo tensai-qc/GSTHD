@@ -392,7 +392,7 @@ namespace GSTHD
         private const int HTMINBUTTON = 8;
         private const int HTBORDER = 18;   // the disabled Maximize button: an area that does nothing
         private const int HTCLOSE = 20;
-        private const int HTHELP = 21;     // the gear (any code DefWindowProc gives no meaning here would do)
+        private const int HTOBJECT = 19;   // the gear: unused by DefWindowProc, so no tooltip
 
         public delegate void WndProcHandler(ref Message m);
 
@@ -509,7 +509,7 @@ namespace GSTHD
 
             switch (HitButton(p))
             {
-                case GearButton: return HTHELP;
+                case GearButton: return HTOBJECT;
                 case MinimizeButton: return HTMINBUTTON;
                 case MaximizeButton: return HTBORDER;
                 case CloseButton: return HTCLOSE;
@@ -522,7 +522,7 @@ namespace GSTHD
         {
             switch (hitTest.ToInt32())
             {
-                case HTHELP: return GearButton;
+                case HTOBJECT: return GearButton;
                 case HTMINBUTTON: return MinimizeButton;
                 case HTBORDER: return MaximizeButton;
                 case HTCLOSE: return CloseButton;

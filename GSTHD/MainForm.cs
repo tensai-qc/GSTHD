@@ -317,7 +317,7 @@ namespace GSTHD
             ActiveLayout.UpdateFromSettings();
         }
 
-        public void Reset()
+        public void Reload()
         {
             ActiveLayout.BackgroundImage = null;
             ControlExtensions.ClearAndDispose(ActiveLayout);

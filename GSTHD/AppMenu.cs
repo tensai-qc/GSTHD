@@ -10,18 +10,15 @@ using System.Windows.Forms;
 namespace GSTHD
 {
     /// <summary>
-    /// The application's File and Settings menus, opened from the title bar's gear.
+    /// The application's menu, opened from the title bar's gear: Load Layout, Settings and Reload.
     /// </summary>
     public class AppMenu
     {
-        public ToolStripMenuItem LayoutMenu { get; private set; }
-        public ToolStripMenuItem SettingsMenu { get; private set; }
-
         private struct MenuItems
         {
-            // File
-            public ToolStripMenuItem Reset;
             public ToolStripMenuItem LoadLayout;
+            public ToolStripMenuItem Settings;
+            public ToolStripMenuItem Reload;
 
             // Settings
             // Layout Settings
@@ -79,10 +76,10 @@ namespace GSTHD
         Dictionary<Settings.SongMarkerBehaviourOption, ToolStripMenuItem> SongMarkerBehaviourOptions;
         Dictionary<KnownColor, ToolStripMenuItem> LastWothColorOptions;
 
-        // Layouts offered by File > Load Layout: the JSON files of this folder, next to the executable
+        // Layouts offered by Load Layout: the JSON files of this folder, next to the executable
         private const string LayoutsFolder = "Layouts";
 
-        // The form's current settings: Reset replaces them with a fresh copy read from disk
+        // The form's current settings: Reload replaces them with a fresh copy read from disk
         LocalSettings LocalSettings => Form.LocalSettings;
 
         public AppMenu(MainForm form)
@@ -92,7 +89,7 @@ namespace GSTHD
             MakeMenu();
 
             GearMenu = new ContextMenuStrip();
-            GearMenu.Items.AddRange(new ToolStripItem[] { LayoutMenu, SettingsMenu });
+            GearMenu.Items.AddRange(new ToolStripItem[] { Items.LoadLayout, Items.Settings, Items.Reload });
 
             ReadSettings();
         }
@@ -101,26 +98,20 @@ namespace GSTHD
         {
             Items = new MenuItems();
 
-            var layoutMenu = new ToolStripMenuItem("File");
-            LayoutMenu = layoutMenu;
-            {
-                Items.Reset = new ToolStripMenuItem("Reset", null, new EventHandler(Menu_Reset))
-                {
-                    ShortcutKeys = Keys.Control | Keys.R,
-                    ShowShortcutKeys = true,
-                };
-                layoutMenu.DropDownItems.Add(Items.Reset);
+            Items.LoadLayout = new ToolStripMenuItem("Load Layout");
+            // Listed now so that the item has a submenu (and DropDownOpening fires); scanned again at each
+            // opening so that a layout added meanwhile shows up
+            FillLayoutList();
+            Items.LoadLayout.DropDownOpening += (s, e) => FillLayoutList();
 
-                Items.LoadLayout = new ToolStripMenuItem("Load Layout");
-                // Listed now so that the item has a submenu (and DropDownOpening fires); scanned again at each
-                // opening so that a layout added meanwhile shows up
-                FillLayoutList();
-                Items.LoadLayout.DropDownOpening += (s, e) => FillLayoutList();
-                layoutMenu.DropDownItems.Add(Items.LoadLayout);
-            }
+            Items.Reload = new ToolStripMenuItem("Reload", null, new EventHandler(Menu_Reload))
+            {
+                ShortcutKeys = Keys.Control | Keys.R,
+                ShowShortcutKeys = true,
+            };
 
             var optionMenu = new ToolStripMenuItem("Settings");
-            SettingsMenu = optionMenu;
+            Items.Settings = optionMenu;
             {
                 var scrollWheelSubMenu = new ToolStripMenuItem("Scroll Wheel");
                 {
@@ -221,7 +212,7 @@ namespace GSTHD
             }
         }
 
-        /// <summary>Sets the check marks from the settings (again after Reset, which reloads them).</summary>
+        /// <summary>Sets the check marks from the settings (again after Reload, which reads them from disk).</summary>
         public void ReadSettings()
         {
             Items.InvertScrollWheel.Checked = LocalSettings.InvertScrollWheel;
@@ -289,9 +280,9 @@ namespace GSTHD
             Form.UpdateSettings();
         }
 
-        private void Menu_Reset(object sender, EventArgs e)
+        private void Menu_Reload(object sender, EventArgs e)
         {
-            Form.Reset();
+            Form.Reload();
         }
 
         // The order of Windows Explorer: numbers compared by value (s6 before s10), case ignored
