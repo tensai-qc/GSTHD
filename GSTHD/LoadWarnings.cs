@@ -66,7 +66,7 @@ namespace GSTHD
             }
 
             missingImages.Clear();
-            MessageBox.Show(owner, sb.ToString(), "GSTHD: missing images", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            Dialogs.Show(owner, sb.ToString(), "GSTHD: missing images", MessageBoxIcon.Warning);
         }
     }
 }

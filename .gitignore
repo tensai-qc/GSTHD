@@ -1,4 +1,6 @@
 /GSTHD/obj
 /GSTHD/bin
 /.vs
-
+/GSTHD.Tests/bin
+/GSTHD.Tests/obj
+/GSTHD.Tests/gsthd.local.runsettings

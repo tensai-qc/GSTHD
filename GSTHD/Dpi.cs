@@ -32,7 +32,10 @@ namespace GSTHD
             SetProcessDPIAware();
         }
 
-        /// <summary>Ratio of the system DPI to 96 (1.25 at 125 % display scaling).</summary>
+        /// <summary>
+        /// Ratio of the system DPI to 96 (1.25 at 125 % display scaling). Set only by the tests (GSTHD.Tests),
+        /// to simulate other display scales.
+        /// </summary>
         public static double Scale
         {
             get
@@ -44,6 +47,7 @@ namespace GSTHD
                 }
                 return scale.Value;
             }
+            internal set { scale = value; }
         }
 
         /// <summary>

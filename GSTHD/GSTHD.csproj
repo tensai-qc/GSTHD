@@ -104,6 +104,7 @@
     <Compile Include="CustomTitleBar.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="Dialogs.cs" />
     <Compile Include="Dpi.cs" />
     <Compile Include="GSTHDException.cs" />
     <Compile Include="ImageCache.cs" />

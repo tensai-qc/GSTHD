@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RunSettings>
+  <TestRunParameters>
+    <!--
+      The GSTHD folder to test (with its Layouts, Resources, Hints, settings.json...): for example a release
+      package. It is copied to a temporary folder first: the tests never change it.
+      Empty: the application's Debug output (GSTHD\bin\Debug).
+
+      To test another folder on your computer, copy this file to gsthd.local.runsettings (next to it, not
+      committed) and set the folder there: when it exists, it is used instead of this one.
+    -->
+    <Parameter name="GsthdDir" value="" />
+  </TestRunParameters>
+  <NUnit>
+    <!-- Windows Forms: one test at a time, on a single-threaded apartment thread -->
+    <NumberOfTestWorkers>0</NumberOfTestWorkers>
+  </NUnit>
+</RunSettings>

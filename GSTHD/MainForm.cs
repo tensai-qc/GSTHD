@@ -24,6 +24,7 @@ namespace GSTHD
         AppMenu appMenu;
         public LocalSettings LocalSettings { get; private set; }
         Layout ActiveLayout;
+        internal Layout CurrentLayout => ActiveLayout;   // for the tests (GSTHD.Tests)
         Settings ActiveSettings;
         CustomTitleBar titleBar;
 
@@ -347,7 +348,7 @@ namespace GSTHD
 
         public void ShowErrorMessage(GSTHDException ex)
         {
-            MessageBox.Show(ex.Message, $"{Config.ErrorMessageTitlePrefix}: {ex.Title}");
+            Dialogs.Show(null, ex.Message, $"{Config.ErrorMessageTitlePrefix}: {ex.Title}", MessageBoxIcon.None);
         }
     }
 

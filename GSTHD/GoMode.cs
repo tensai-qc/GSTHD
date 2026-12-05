@@ -138,7 +138,7 @@ namespace GSTHD
             GoModeImage.BackColor = Color.Transparent;
             GoModeImage.MouseDown += Click_MouseDown;
 
-            if (data.BackgroundImage != string.Empty)
+            if (!string.IsNullOrEmpty(data.BackgroundImage))
             {
                 BackgroundImage = data.BackgroundImage;
                 this.Name = data.BackgroundImage;
@@ -186,7 +186,7 @@ namespace GSTHD
             pbox.Name = ListImageName[imageIndex];
             pbox.Size = GoModeImageSize;
 
-            if (imageIndex <= 0)
+            if (imageIndex <= 0 || glowFrames == null)   // no glow image (missing file): no glow
             {
                 this.Name = "NoImage";
                 this.Image = null;

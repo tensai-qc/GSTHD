@@ -1,0 +1,68 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Automated checks of a GSTHD installation (layouts, images, sometimes hints) with the application's code:
+    every layout is loaded at several scales, every icon is clicked and the autocompletes are typed into.
+    Run them from the Testing view of VS Code, or with: dotnet test GSTHD.Tests
+
+    The application project is an old-style .NET Framework project that "dotnet build" cannot build
+    (resources): it is built first with the MSBuild of Visual Studio (BuildGsthd below), into this project's
+    obj folder, and referenced as an assembly.
+    The folder tested is set in gsthd.runsettings, or gsthd.local.runsettings (not committed) when it exists.
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <!-- This computer's settings (not committed) if there are some -->
+    <RunSettingsFilePath>$(MSBuildProjectDirectory)\gsthd.runsettings</RunSettingsFilePath>
+    <RunSettingsFilePath Condition="Exists('$(MSBuildProjectDirectory)\gsthd.local.runsettings')">$(MSBuildProjectDirectory)\gsthd.local.runsettings</RunSettingsFilePath>
+
+    <GsthdProject>$(MSBuildProjectDirectory)\..\GSTHD\GSTHD.csproj</GsthdProject>
+    <!-- without a final \ here: before a quote, it would escape it on the command line (\\ below) -->
+    <GsthdOutput>$(MSBuildProjectDirectory)\obj\gsthd\bin</GsthdOutput>
+    <GsthdIntermediate>$(MSBuildProjectDirectory)\obj\gsthd\obj</GsthdIntermediate>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="NUnit" Version="3.14.0" />
+    <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="GSTHD">
+      <HintPath>$(GsthdOutput)\GSTHD.exe</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>$(GsthdOutput)\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+  <!-- The MSBuild of Visual Studio (vswhere), unless given with -p:VsMSBuild=... -->
+  <Target Name="FindVsMSBuild" Condition="'$(VsMSBuild)' == ''">
+    <PropertyGroup>
+      <VsWhere>$(MSBuildProgramFiles32)\Microsoft Visual Studio\Installer\vswhere.exe</VsWhere>
+    </PropertyGroup>
+    <Error Condition="!Exists('$(VsWhere)')" Text="Visual Studio (with MSBuild) is needed to build GSTHD: vswhere.exe not found." />
+    <Exec Command="&quot;$(VsWhere)&quot; -latest -requires Microsoft.Component.MSBuild -find MSBuild\**\Bin\MSBuild.exe" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="VsMSBuild" />
+    </Exec>
+  </Target>
+
+  <Target Name="BuildGsthd" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="FindVsMSBuild">
+    <!--
+      Without the MSBuild* variables of the calling build: VS Code's build server sets some (MSBuildExtensionsPath...)
+      that would make Visual Studio's MSBuild look for its tasks in the .NET SDK.
+    -->
+    <Exec Command="for /f &quot;delims==&quot; %25%25v in ('set MSBuild 2^&gt;nul') do set &quot;%25%25v=&quot;
+&quot;$(VsMSBuild)&quot; &quot;$(GsthdProject)&quot; -nologo -v:minimal -p:Configuration=Debug -p:OutDir=&quot;$(GsthdOutput)\\&quot; -p:IntermediateOutputPath=&quot;$(GsthdIntermediate)\\&quot;" />
+  </Target>
+
+</Project>
