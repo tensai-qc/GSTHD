@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Drawing;
 using System.IO;
@@ -44,7 +45,10 @@ namespace GSTHD
         public bool EnableBarrenColors { get; set; } = true;
         public KnownColor LastWothColor { get; set; } = KnownColor.BlueViolet;
         public Color GoalBackColor { get; set; } = Color.Transparent;
-
+        public JObject DefaultSometimesHints { get; set; }
+        public JObject DefaultItems { get; set; }
+        public JObject DefaultPanelWoth { get; set; }
+        public JObject DefaultPanelBarren { get; set; }
         public MedallionLabel DefaultDungeonNames { get; set; } = new MedallionLabel()
         {
             TextCollection = new string[] { "????", "FREE", "DEKU", "DC", "JABU", "FOREST", "FIRE", "WATER", "SHADOW", "SPIRIT" },

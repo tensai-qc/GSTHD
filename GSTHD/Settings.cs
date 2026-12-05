@@ -1,5 +1,6 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Converters;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -58,6 +59,34 @@ namespace GSTHD
         public KnownColor LastWothColor { get => Local.LastWothColor; }
         public Color GoalBackColor { get => Local.GoalBackColor; }
         public MedallionLabel DefaultDungeonNames { get; private set; }
+
+        private static readonly JsonMergeSettings DefaultsMerge = new JsonMergeSettings
+        {
+            MergeArrayHandling = MergeArrayHandling.Replace,
+            MergeNullValueHandling = MergeNullValueHandling.Ignore,
+            PropertyNameComparison = StringComparison.OrdinalIgnoreCase,
+        };
+
+        public JObject WithSometimesHintDefaults(JObject element) =>
+            WithDefaults(element, Local.DefaultSometimesHints, Layout?.DefaultSometimesHints);
+
+        public JObject WithItemDefaults(JObject element) =>
+            WithDefaults(element, Local.DefaultItems, Layout?.DefaultItems);
+
+        public JObject WithPanelWothDefaults(JObject element) =>
+            WithDefaults(element, Local.DefaultPanelWoth, Layout?.DefaultPanelWoth);
+
+        public JObject WithPanelBarrenDefaults(JObject element) =>
+            WithDefaults(element, Local.DefaultPanelBarren, Layout?.DefaultPanelBarren);
+
+        private static JObject WithDefaults(JObject element, JObject local, JObject layout)
+        {
+            var result = new JObject();
+            if (local != null) result.Merge(local, DefaultsMerge);
+            if (layout != null) result.Merge(layout, DefaultsMerge);
+            result.Merge(element, DefaultsMerge);
+            return result;
+        }
 
         public Settings(LocalSettings local)
         {

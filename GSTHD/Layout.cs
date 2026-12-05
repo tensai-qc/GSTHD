@@ -259,7 +259,7 @@ namespace GSTHD
                     case "CollectedItems":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPointItem>(element.ToString());
+                            var obj = activeSettings.WithItemDefaults((JObject)element).ToObject<ObjectPointItem>();
                             obj.IsCounter = category.Key == "CollectedItems" || obj.DeclaresCounter;
                             ScaleObject(obj);
                             if (obj.Visible)
@@ -360,7 +360,7 @@ namespace GSTHD
                     case "SometimesHints":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<AutoFillTextBox>(element.ToString());
+                            var obj = activeSettings.WithSometimesHintDefaults((JObject)element).ToObject<AutoFillTextBox>();
                             ScaleObject(obj);
                             if (obj.Visible)
                                 Controls.Add(CreateSometimesHint(obj, listSometimesHintsSuggestions));
@@ -380,7 +380,7 @@ namespace GSTHD
                     case "PanelWoth":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPanelWotH>(element.ToString());
+                            var obj = activeSettings.WithPanelWothDefaults((JObject)element).ToObject<ObjectPanelWotH>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -397,7 +397,7 @@ namespace GSTHD
                     case "PanelBarren":
                         foreach (var element in category.Value)
                         {
-                            var obj = JsonConvert.DeserializeObject<ObjectPanelBarren>(element.ToString());
+                            var obj = activeSettings.WithPanelBarrenDefaults((JObject)element).ToObject<ObjectPanelBarren>();
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -660,6 +660,10 @@ namespace GSTHD
         public string[] BarrenColors { get; set; }
         public int? DefaultWothColorIndex { get; set; }
         public MedallionLabel DefaultDungeonNames { get; set; } = null;
+        public JObject DefaultSometimesHints { get; set; } = null;
+        public JObject DefaultItems { get; set; } = null;
+        public JObject DefaultPanelWoth { get; set; } = null;
+        public JObject DefaultPanelBarren { get; set; } = null;
         public Color? DefaultGoalBackColor { get; set; }
     }
 
