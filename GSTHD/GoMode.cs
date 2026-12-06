@@ -117,10 +117,7 @@ namespace GSTHD
             };
             tictac.Tick += Tictac_Tick;
 
-            if (data.ImageCollection != null)
-            {
-                this.ListImageName = data.ImageCollection.ToList();
-            }
+            ListImageName = data.ImageCollection?.ToList() ?? new List<string>();
 
             GoModeImageSize = data.Size;
 
@@ -165,6 +162,7 @@ namespace GSTHD
 
         private void Click_MouseDown(object sender, MouseEventArgs e)
         {
+            if (ListImageName.Count == 0) return;
             var oldBounds = this.Bounds;
 
             if (e.Button == MouseButtons.Left && imageIndex < ListImageName.Count - 1)

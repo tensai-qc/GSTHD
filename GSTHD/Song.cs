@@ -231,8 +231,7 @@ namespace GSTHD
             ProgressBehaviour = new ProgressibleElementBehaviour(this);
             DragBehaviour = new DraggableAutocheckElementBehaviour<int>(this, settings);
 
-            if (data.ImageCollection != null)
-                ImageNames = data.ImageCollection;
+            ImageNames = data.ImageCollection ?? new string[0];
 
             Name = data.Name;
             SongSize = data.Size;
@@ -248,7 +247,7 @@ namespace GSTHD
                 SizeMode = PictureBoxSizeMode.Zoom;
 
                 if (string.IsNullOrEmpty(data.DragAndDropImageName))
-                    DragPictureName = ImageNames[1];
+                    DragPictureName = ImageNames[System.Math.Min(1, ImageNames.Length - 1)];
                 else
                     DragPictureName = data.DragAndDropImageName;
             }
@@ -326,6 +325,7 @@ namespace GSTHD
 
         private void UpdateImage()
         {
+            if (ImageNames.Length == 0) return;
             Image = ImageCache.Get(ImageNames[ImageIndex]);
         }
 
