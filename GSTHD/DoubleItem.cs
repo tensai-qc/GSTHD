@@ -5,15 +5,19 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    class DoubleItem : TransparentPictureBox
+    class DoubleItem : TransparentPictureBox, IDraggableAutocheckElement<int>
     {
-        // 0 to 3: neither half, left, right, both halves colored; 4 and 5: dragged with the left and right buttons
+        // 0 to 3: neither half, left, right, both halves colored; 4 and 5: the left and right items, to drag
         readonly List<string> ListImageName;
-        bool isMouseDown = false;
+        readonly DraggableAutocheckElementBehaviour<int> DragBehaviour;
         bool isColoredLeft = false;
         bool isColoredRight = false;
 
-        public DoubleItem(ObjectPoint data)
+        // The half under the cursor when a button was pressed: the item a drag takes
+        bool grabbedLeft;
+        bool dragged;
+
+        public DoubleItem(ObjectPoint data, Settings settings)
         {
             ListImageName = data.ImageCollection?.ToList() ?? new List<string>();
 
@@ -24,51 +28,91 @@ namespace GSTHD
                 this.Size = data.Size;
             }
 
+            DragBehaviour = new DraggableAutocheckElementBehaviour<int>(this, settings);
+
             this.BackColor = Color.Transparent;
             this.Location = new Point(data.X, data.Y);
             this.TabStop = false;
             this.AllowDrop = false;
-            this.MouseUp += this.Click_MouseUp;
-            this.MouseDown += this.Click_MouseDown;
-            this.MouseMove += this.Click_MouseMove;
+            this.MouseDown += Click_MouseDown;
+            this.MouseUp += Click_MouseUp;
+            this.MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
         }
 
         private void UpdateImage()
         {
-            int index = (isColoredLeft ? 1 : 0) + (isColoredRight ? 2 : 0);
+            int index = GetState();
             if (index >= ListImageName.Count) return;
             this.Image = ImageCache.Get(ListImageName[index]);
             this.Name = ListImageName[index];
         }
 
+        private void Click_MouseDown(object sender, MouseEventArgs e)
+        {
+            grabbedLeft = e.X < Width / 2;
+            dragged = false;
+            DragBehaviour.Mouse_ClickDown(sender, e);
+        }
+
         private void Click_MouseUp(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left)
-                isColoredLeft = !isColoredLeft;
-            else if (e.Button == MouseButtons.Right)
-                isColoredRight = !isColoredRight;
-            else
-                return;
+            if (!dragged)
+            {
+                if (e.Button == MouseButtons.Left)
+                    isColoredLeft = !isColoredLeft;
+                else if (e.Button == MouseButtons.Right)
+                    isColoredRight = !isColoredRight;
+                UpdateImage();
+            }
+            DragBehaviour.Mouse_ClickUp(sender, e);
+        }
+
+        public int GetState()
+        {
+            return (isColoredLeft ? 1 : 0) + (isColoredRight ? 2 : 0);
+        }
+
+        public void SetState(int state)
+        {
+            isColoredLeft = (state & 1) != 0;
+            isColoredRight = (state & 2) != 0;
             UpdateImage();
         }
 
-        private void Click_MouseDown(object sender, MouseEventArgs e)
+        // Auto-check drag: the half dragged gets colored
+        public void IncrementState()
         {
-            isMouseDown = e.Clicks == 1;
+            SetGrabbedHalf(true);
         }
 
-        private void Click_MouseMove(object sender, MouseEventArgs e)
+        public void DecrementState()
         {
-            if (!isMouseDown) return;
+            SetGrabbedHalf(false);
+        }
 
-            int index = e.Button == MouseButtons.Left ? 4 : e.Button == MouseButtons.Right ? 5 : -1;
-            if (index < 0) return;
-            isMouseDown = false;
+        public void ResetState()
+        {
+            SetState(0);
+        }
+
+        private void SetGrabbedHalf(bool colored)
+        {
+            if (grabbedLeft) isColoredLeft = colored;
+            else isColoredRight = colored;
+            UpdateImage();
+        }
+
+        public void StartDragDrop()
+        {
+            dragged = true;
+            int index = grabbedLeft ? 4 : 5;
             if (index >= ListImageName.Count) return;
 
-            // TODO change that bool to DragBehaviour.AutocheckDragDrop
-            var dropContent = new DragDropContent(false, ListImageName[index]);
-            this.DoDragDrop(dropContent, DragDropEffects.Copy);
+            var dropContent = new DragDropContent(DragBehaviour.AutocheckDragDrop, ListImageName[index]);
+            DoDragDrop(dropContent, DragDropEffects.Copy);
         }
+
+        public void SaveChanges() { }
+        public void CancelChanges() { }
     }
 }

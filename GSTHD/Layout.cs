@@ -192,7 +192,7 @@ namespace GSTHD
 
                     case "DoubleItems":
                         foreach (var obj in Elements<ObjectPoint>(category, activeSettings))
-                            Controls.Add(new DoubleItem(obj));
+                            Controls.Add(new DoubleItem(obj, activeSettings));
                         break;
 
                     case "Medallions":
