@@ -8,6 +8,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows.Forms;
 using System.Drawing.Drawing2D;
@@ -96,6 +97,56 @@ namespace GSTHD
             }
         }
 
+        // WinForms restores a minimized window to its size minus the title bar (Form.RestoreWindowBoundsIfNecessary
+        // converts a size it takes for the client area's, ignoring our non-client bar): the window lost the bar's
+        // height at each restore. Too late in OnResize (the restore's own move ends last): fixed in WM_WINDOWPOSCHANGING,
+        // only for this exact size (a size limited by Windows, larger than the screen, is left alone).
+        private void KeepLayoutHeight(ref Message m)
+        {
+            if (layoutWindowSize.IsEmpty || WindowState != FormWindowState.Normal) return;
+
+            int cxOffset = 2 * IntPtr.Size + 8;   // WINDOWPOS: hwnd, hwndInsertAfter, x, y, cx, cy, flags
+            int flags = Marshal.ReadInt32(m.LParam, cxOffset + 8);
+            if ((flags & 0x0001) != 0) return;   // SWP_NOSIZE
+
+            if (Marshal.ReadInt32(m.LParam, cxOffset) == layoutWindowSize.Width &&
+                Marshal.ReadInt32(m.LParam, cxOffset + 4) == layoutWindowSize.Height - CustomTitleBar.BarHeight)
+                Marshal.WriteInt32(m.LParam, cxOffset + 4, layoutWindowSize.Height);
+        }
+
+        private Size layoutWindowSize;   // window size set by SetSize for the active layout
+
+        // Minimized, the window is shrunk to a small caption and loses what it showed: restored, it appeared empty
+        // (black, then the background) until the layout was painted again, a flash. Kept hidden from the screen
+        // (cloaked, still painted) from the restore's first move until everything is painted. Whatever restores
+        // the window (taskbar, Alt+Tab, system menu): the restore's moves are the first ones not minimized.
+        private void HideUntilPainted()
+        {
+            if (!minimized || IsIconic(Handle)) return;
+
+            minimized = false;
+            CustomFrame.SetCloaked(this, true);
+            BeginInvoke((Action)(() =>
+            {
+                // After the restore (and WinForms' own handling of it): paint the window and its controls now
+                RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN | RDW_FRAME);
+                CustomFrame.SetCloaked(this, false);
+            }));
+        }
+
+        private bool minimized;
+
+        [DllImport("user32.dll")]
+        private static extern bool IsIconic(IntPtr hWnd);
+
+        [DllImport("user32.dll")]
+        private static extern bool RedrawWindow(IntPtr hWnd, IntPtr rect, IntPtr region, int flags);
+
+        private const int RDW_INVALIDATE = 0x0001;
+        private const int RDW_ALLCHILDREN = 0x0080;
+        private const int RDW_UPDATENOW = 0x0100;
+        private const int RDW_FRAME = 0x0400;
+
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
             if (appMenu != null && appMenu.ProcessShortcut(keyData))
@@ -106,6 +157,14 @@ namespace GSTHD
 
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x0046)   // WM_WINDOWPOSCHANGING
+            {
+                KeepLayoutHeight(ref m);
+                HideUntilPainted();
+            }
+            else if (m.Msg == 0x0005)   // WM_SIZE
+                minimized = m.WParam == (IntPtr)1;   // SIZE_MINIMIZED
+
             if (titleBar != null && titleBar.HandleMessage(ref m, base.WndProc))
                 return;
 
@@ -253,7 +312,8 @@ namespace GSTHD
             int visibleHeight = ActiveLayout.Size.Height - (int)System.Math.Round(LayoutChromeHeight * s);
 
             // ...and the window has no native frame anymore: its size is the client area plus the title strip.
-            Size = new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
+            layoutWindowSize = new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
+            Size = layoutWindowSize;
         }
 
         private bool IsOnScreen(Point location, Size size)

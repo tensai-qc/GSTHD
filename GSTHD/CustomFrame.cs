@@ -60,6 +60,24 @@ namespace GSTHD
             catch (EntryPointNotFoundException) { }
         }
 
+        private const int DWMWA_CLOAK = 13;   // Windows 8+
+
+        /// <summary>
+        /// A cloaked window is not shown, but is still painted (and keeps its place, its taskbar button...).
+        /// </summary>
+        public static void SetCloaked(Form form, bool cloaked)
+        {
+            if (!form.IsHandleCreated) return;
+
+            try
+            {
+                int value = cloaked ? 1 : 0;
+                DwmSetWindowAttribute(form.Handle, DWMWA_CLOAK, ref value, sizeof(int));
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+        }
+
         /// <summary>
         /// Gives the thin border Windows 11 draws around the window the background color, so it does not show.
         /// </summary>

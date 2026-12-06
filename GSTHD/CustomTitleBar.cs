@@ -389,6 +389,7 @@ namespace GSTHD
             Redraw();
         }
 
+        private const int WM_WINDOWPOSCHANGED = 0x0047;
         private const int WM_NCCALCSIZE = 0x0083;
         private const int WM_NCHITTEST = 0x0084;
         private const int WM_NCPAINT = 0x0085;
@@ -431,6 +432,14 @@ namespace GSTHD
 
                 case WM_NCHITTEST:
                     m.Result = (IntPtr)HitTest(ScreenToWindow(m.LParam));
+                    return true;
+
+                case WM_WINDOWPOSCHANGED:
+                    // Restored from minimized: the bar still shows what Windows painted on the minimized window
+                    // (its small caption: icon and buttons), WM_NCPAINT came before the window had its size back
+                    baseWndProc(ref m);
+                    if (form.WindowState != FormWindowState.Minimized)
+                        Redraw();
                     return true;
 
                 case WM_NCPAINT:
