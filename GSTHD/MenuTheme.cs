@@ -46,10 +46,46 @@ namespace GSTHD
                 RoundedEdges = false;
             }
 
+            // Space right of the submenu arrows, as last painted (the menu's items are painted in order)
+            private int arrowRightMargin = -1;
+
             protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
             {
                 e.ArrowColor = e.Item.Enabled ? e.Item.ForeColor : SystemColors.GrayText;
+                if (e.Item != null)
+                    arrowRightMargin = e.Item.Width - e.ArrowRectangle.Right;
                 base.OnRenderArrow(e);
+            }
+
+            // A shortcut (Ctrl+R) right-aligned with the submenu arrows, rather than right after its item's text
+            protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
+            {
+                var item = e.Item as ToolStripMenuItem;
+                bool shortcut = item != null && item.ShortcutKeys != Keys.None && e.Text != item.Text;
+                if (shortcut && arrowRightMargin >= 0)
+                {
+                    Rectangle r = e.TextRectangle;
+                    int right = item.Width - arrowRightMargin;
+                    if (right > r.Right)
+                    {
+                        e.TextRectangle = new Rectangle(r.X, r.Y, right - r.X, r.Height);
+                        e.TextFormat = (e.TextFormat & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Right;
+                    }
+                }
+                // Shortcuts dimmed towards the background, as in Windows 11 menus
+                if (shortcut && item.Enabled)
+                    e.TextColor = Blend(e.TextColor, ColorTable.ToolStripDropDownBackground, ShortcutDimming);
+                base.OnRenderItemText(e);
+            }
+
+            private const float ShortcutDimming = 0.35f;   // share of the background mixed into a shortcut's color
+
+            private static Color Blend(Color color, Color background, float amount)
+            {
+                return Color.FromArgb(
+                    (int)Math.Round(color.R + (background.R - color.R) * amount),
+                    (int)Math.Round(color.G + (background.G - color.G) * amount),
+                    (int)Math.Round(color.B + (background.B - color.B) * amount));
             }
 
             protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)

@@ -10,7 +10,7 @@ using System.Windows.Forms;
 namespace GSTHD
 {
     /// <summary>
-    /// The application's menu, opened from the title bar's gear: Load Layout, Settings and Reload.
+    /// The application's menu, opened from the title bar's menu button (three dots): Load Layout, Settings and Reload.
     /// </summary>
     public class AppMenu
     {
@@ -69,7 +69,7 @@ namespace GSTHD
         };
 
         readonly MainForm Form;
-        readonly ContextMenuStrip GearMenu;
+        readonly ContextMenuStrip PopupMenu;
         MenuItems Items;
         Dictionary<Settings.DragButtonOption, ToolStripMenuItem> DragButtonOptions;
         Dictionary<Settings.DragButtonOption, ToolStripMenuItem> AutocheckDragButtonOptions;
@@ -88,8 +88,8 @@ namespace GSTHD
 
             MakeMenu();
 
-            GearMenu = new ContextMenuStrip();
-            GearMenu.Items.AddRange(new ToolStripItem[] { Items.LoadLayout, Items.Settings, Items.Reload });
+            PopupMenu = new ContextMenuStrip();
+            PopupMenu.Items.AddRange(new ToolStripItem[] { Items.LoadLayout, Items.Settings, Items.Reload });
 
             ReadSettings();
         }
@@ -239,18 +239,26 @@ namespace GSTHD
                 option.Value.Checked = EqualityComparer<T>.Default.Equals(option.Key, selected);
         }
 
-        public void ShowGearMenu(Point screenLocation)
+        /// <summary>Opens the menu; closed is called once it closes.</summary>
+        public void ShowMenu(Point screenLocation, Action closed)
         {
-            GearMenu.Show(screenLocation);
+            ToolStripDropDownClosedEventHandler onClosed = null;
+            onClosed = (s, e) =>
+            {
+                PopupMenu.Closed -= onClosed;
+                closed?.Invoke();
+            };
+            PopupMenu.Closed += onClosed;
+            PopupMenu.Show(screenLocation);
         }
 
         /// <summary>
-        /// Runs the item with this shortcut, if any. The menu is not on the form (it only shows from the gear),
+        /// Runs the item with this shortcut, if any. The menu is not on the form (it only shows from the menu button),
         /// so WinForms does not route shortcut keys to it: the form passes them on.
         /// </summary>
         public bool ProcessShortcut(Keys keys)
         {
-            ToolStripMenuItem item = FindShortcut(GearMenu.Items, keys);
+            ToolStripMenuItem item = FindShortcut(PopupMenu.Items, keys);
             if (item == null) return false;
 
             item.PerformClick();
@@ -271,7 +279,7 @@ namespace GSTHD
 
         public void SetRenderer()
         {
-            MenuTheme.Apply(GearMenu, Form.BackColor);
+            MenuTheme.Apply(PopupMenu, Form.BackColor);
         }
 
         private void SaveSettings()

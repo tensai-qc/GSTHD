@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -10,7 +9,7 @@ namespace GSTHD
 {
     /// <summary>
     /// Title bar drawn by the application, for a borderless window: icon, title, and
-    /// Settings (gear) / Minimize / Maximize / Close buttons. The window cannot be maximized: the Maximize
+    /// Menu (three dots) / Minimize / Maximize / Close buttons. The window cannot be maximized: the Maximize
     /// button is drawn disabled, as Windows does for a non-resizable window.
     /// Dimensions are those of Windows 11 at 96 DPI, scaled to the display DPI (Dpi.Px).
     ///
@@ -29,10 +28,11 @@ namespace GSTHD
         private static readonly int GlyphHalf = Dpi.Px(5);   // half the size of the minimize/maximize/close glyphs
         private static readonly float GlyphPen = Math.Max(1, Dpi.Px(1));
         private const int ButtonCount = 4;
-        private const float GearSoftening = 0.3f;   // share of the background mixed into the gear's color
+        private static readonly float DotRadius = 1.5f * (float)Dpi.Scale;   // the menu button's three dots
+        private static readonly float DotSpacing = 6f * (float)Dpi.Scale;
 
         // Left to right
-        private const int GearButton = 0;
+        private const int MenuButton = 0;
         private const int MinimizeButton = 1;
         private const int MaximizeButton = 2;
         private const int CloseButton = 3;
@@ -47,9 +47,10 @@ namespace GSTHD
         private bool windowActive = true;
         private int hover = -1;
         private int pressed = -1;
+        private bool menuOpen;
 
-        /// <summary>Click on the gear.</summary>
-        public event EventHandler SettingsClicked;
+        /// <summary>Click on the menu button (three dots).</summary>
+        public event EventHandler MenuClicked;
 
         /// <summary>Create before the window's handle: Windows computes the client area when creating it.</summary>
         public CustomTitleBar(Form form)
@@ -64,14 +65,26 @@ namespace GSTHD
             form.Disposed += (s, e) => Dispose();
         }
 
-        /// <summary>Bottom-left corner of the gear, on screen (where to open a menu).</summary>
-        public Point SettingsButtonBottomLeft
+        /// <summary>Bottom-left corner of the menu button, on screen (where to open a menu).</summary>
+        public Point MenuButtonBottomLeft
         {
             get
             {
-                Rectangle r = ButtonRect(GearButton);
+                Rectangle r = ButtonRect(MenuButton);
                 Rectangle window = WindowRect();
                 return new Point(window.Left + r.Left, window.Top + r.Bottom);
+            }
+        }
+
+        /// <summary>The menu button stays highlighted while its menu is open, as in Windows 11.</summary>
+        public bool MenuOpen
+        {
+            get { return menuOpen; }
+            set
+            {
+                if (menuOpen == value) return;
+                menuOpen = value;
+                Redraw();
             }
         }
 
@@ -291,7 +304,7 @@ namespace GSTHD
                 glyphColor = Blend(glyphColor, BackColor, 0.6f);   // disabled
 
             bool isPressed = pressed == index && hover == index;
-            bool isHover = hover == index && pressed < 0;
+            bool isHover = (hover == index || (index == MenuButton && menuOpen)) && pressed < 0;
 
             if (isPressed || isHover)
             {
@@ -316,12 +329,14 @@ namespace GSTHD
 
             switch (index)
             {
-                case GearButton:
-                    // A filled shape: toned down to weigh as much as the line glyphs
+                case MenuButton:
+                    // "More" (…), as in Windows 11 apps: three dots, as light as the line glyphs
                     g.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (var path = CreateGearPath(cx, cy))
-                    using (var brush = new SolidBrush(Blend(glyphColor, BackColor, GearSoftening)))
-                        g.FillPath(brush, path);
+                    using (var brush = new SolidBrush(glyphColor))
+                    {
+                        for (int dot = -1; dot <= 1; dot++)
+                            g.FillEllipse(brush, cx + dot * DotSpacing - DotRadius, cy - DotRadius, 2 * DotRadius, 2 * DotRadius);
+                    }
                     break;
 
                 case MinimizeButton:
@@ -351,38 +366,9 @@ namespace GSTHD
             }
         }
 
-        // Gear: 8 teeth around a disc, with a hole in the middle (filled in "alternate" mode).
-        private static GraphicsPath CreateGearPath(float cx, float cy)
-        {
-            const int teeth = 8;
-            float outer = 7.5f * (float)Dpi.Scale;   // radius at the tip of the teeth
-            float root = 5.7f * (float)Dpi.Scale;    // radius at the root of the teeth
-            float hole = 2.4f * (float)Dpi.Scale;    // radius of the center hole
-
-            var points = new List<PointF>();
-            for (int i = 0; i < teeth; i++)
-            {
-                double center = i * 2 * Math.PI / teeth;
-                double[] angles = { center - 0.34, center - 0.17, center + 0.17, center + 0.34 };
-                float[] radii = { root, outer, outer, root };
-
-                for (int k = 0; k < 4; k++)
-                {
-                    points.Add(new PointF(
-                        cx + radii[k] * (float)Math.Cos(angles[k]),
-                        cy + radii[k] * (float)Math.Sin(angles[k])));
-                }
-            }
-
-            var path = new GraphicsPath(FillMode.Alternate);
-            path.AddPolygon(points.ToArray());
-            path.AddEllipse(cx - hole, cy - hole, hole * 2, hole * 2);
-            return path;
-        }
-
         private void SetHover(int index)
         {
-            if (index == GearButton || index == MaximizeButton)
+            if (index == MaximizeButton)
                 index = -1;
             if (hover == index) return;
             hover = index;
@@ -410,7 +396,7 @@ namespace GSTHD
         private const int HTMINBUTTON = 8;
         private const int HTBORDER = 18;   // the disabled Maximize button: an area that does nothing
         private const int HTCLOSE = 20;
-        private const int HTOBJECT = 19;   // the gear: unused by DefWindowProc, so no tooltip
+        private const int HTOBJECT = 19;   // the menu button: unused by DefWindowProc, so no tooltip
 
         public delegate void WndProcHandler(ref Message m);
 
@@ -511,9 +497,11 @@ namespace GSTHD
                     pressed = -1;
                     hover = -1;
                     form.Capture = false;
-                    Redraw();
+                    // The action first (it may open the menu), then a single repaint: no flash of the plain
+                    // button between the press and the highlight of the open menu
                     if (was == HitButton(ClientToWindow(m.LParam)))
                         Execute(was);
+                    Redraw();
                     return true;
 
                 case WM_CAPTURECHANGED:
@@ -535,7 +523,7 @@ namespace GSTHD
 
             switch (HitButton(p))
             {
-                case GearButton: return HTOBJECT;
+                case MenuButton: return HTOBJECT;
                 case MinimizeButton: return HTMINBUTTON;
                 case MaximizeButton: return HTBORDER;
                 case CloseButton: return HTCLOSE;
@@ -548,7 +536,7 @@ namespace GSTHD
         {
             switch (hitTest.ToInt32())
             {
-                case HTOBJECT: return GearButton;
+                case HTOBJECT: return MenuButton;
                 case HTMINBUTTON: return MinimizeButton;
                 case HTBORDER: return MaximizeButton;
                 case HTCLOSE: return CloseButton;
@@ -594,8 +582,8 @@ namespace GSTHD
         {
             switch (button)
             {
-                case GearButton:
-                    SettingsClicked?.Invoke(this, EventArgs.Empty);
+                case MenuButton:
+                    MenuClicked?.Invoke(this, EventArgs.Empty);
                     break;
                 case MinimizeButton:
                     form.WindowState = FormWindowState.Minimized;

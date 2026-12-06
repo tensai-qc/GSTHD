@@ -42,7 +42,12 @@ namespace GSTHD
             // "Gossip Stones Tracker HD v0.9" -> "GSTHD v0.9" when the window is too narrow for the full title
             int version = Text.LastIndexOf(" v", StringComparison.Ordinal);
             titleBar.ShortTitle = "GSTHD" + (version >= 0 ? Text.Substring(version) : "");
-            titleBar.SettingsClicked += (s, e) => appMenu?.ShowGearMenu(titleBar.SettingsButtonBottomLeft);
+            titleBar.MenuClicked += (s, e) =>
+            {
+                if (appMenu == null) return;
+                titleBar.MenuOpen = true;
+                appMenu.ShowMenu(titleBar.MenuButtonBottomLeft, () => titleBar.MenuOpen = false);
+            };
 
             this.FormClosing += MainForm_FormClosing;
         }

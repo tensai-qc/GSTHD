@@ -294,7 +294,25 @@ namespace GSTHD.Tests
                 case MouseButtons.Middle: down = WM_MBUTTONDOWN; up = WM_MBUTTONUP; flag = MK_MBUTTON; break;
                 default: throw new ArgumentException(nameof(button));
             }
-            SendMessage(target.Handle, down, (IntPtr)flag, PackPoint(p));
+            // WinForms ignores a button down (no MouseDown event) when the real mouse buttons change while it is
+            // handled: the person using the computer clicking elsewhere during the tests. The element did not
+            // react then: send it again.
+            bool fired = false;
+            MouseEventHandler onDown = (s, e) => fired = true;
+            target.MouseDown += onDown;
+            try
+            {
+                for (int attempt = 0; attempt < 10; attempt++)
+                {
+                    MouseButtons realBefore = Control.MouseButtons;
+                    SendMessage(target.Handle, down, (IntPtr)flag, PackPoint(p));
+                    if (fired || Control.MouseButtons == realBefore) break;
+                }
+            }
+            finally
+            {
+                target.MouseDown -= onDown;
+            }
             SendMessage(target.Handle, up, IntPtr.Zero, PackPoint(p));
             AppSession.Pump();
         }
