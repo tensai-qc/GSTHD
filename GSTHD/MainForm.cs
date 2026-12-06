@@ -394,7 +394,6 @@ namespace GSTHD
 
         public void UpdateSettings()
         {
-            ActiveSettings.Update();
             ActiveLayout.UpdateFromSettings();
         }
 

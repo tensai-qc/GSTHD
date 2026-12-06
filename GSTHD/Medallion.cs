@@ -11,7 +11,6 @@ namespace GSTHD
 
         private string[] ImageNames;
         private string[] DungeonNames;
-        private bool Wraparound;
         private int ImageIndex = 0;
 
         private int DefaultDungeonIndex;
@@ -28,28 +27,9 @@ namespace GSTHD
             else
                 ImageNames = data.ImageCollection;
 
-            if (data.Label == null)
-                data.Label = Settings.DefaultDungeonNames;
-            else
-            {
-                if (data.Label.TextCollection == null)
-                    data.Label.TextCollection = Settings.DefaultDungeonNames.TextCollection;
-                if (!data.Label.DefaultValue.HasValue)
-                    data.Label.DefaultValue = Settings.DefaultDungeonNames.DefaultValue;
-                if (!data.Label.Wraparound.HasValue)
-                    data.Label.Wraparound = Settings.DefaultDungeonNames.Wraparound;
-                if (data.Label.FontName == null)
-                    data.Label.FontName = Settings.DefaultDungeonNames.FontName;
-                if (!data.Label.FontSize.HasValue)
-                    data.Label.FontSize = Settings.DefaultDungeonNames.FontSize;
-                if (!data.Label.FontStyle.HasValue)
-                    data.Label.FontStyle = Settings.DefaultDungeonNames.FontStyle;
-            }
-
             DungeonNames = data.Label.TextCollection;
             DefaultDungeonIndex = data.Label.DefaultValue.Value;
             DungeonIndex = DefaultDungeonIndex;
-            Wraparound = data.Label.Wraparound.Value;
 
             Name = data.Name;
             BackColor = Color.Transparent;
@@ -99,7 +79,7 @@ namespace GSTHD
             SelectedDungeon.MouseWheel -= HandleMouseWheel;
             SelectedDungeon.MouseWheel -= Mouse_Wheel_WithWraparound;
 
-            if (Settings.DefaultDungeonNames.Wraparound.Value)
+            if (Settings.WraparoundDungeonNames)
             {
                 MouseWheel += Mouse_Wheel_WithWraparound;
                 SelectedDungeon.MouseWheel += Mouse_Wheel_WithWraparound;
@@ -143,6 +123,7 @@ namespace GSTHD
 
         private void UpdateImage()
         {
+            if (ImageNames.Length == 0) return;
             Image = ImageCache.Get(ImageNames[ImageIndex]);
             SelectedDungeon?.Invalidate();
         }
@@ -179,7 +160,9 @@ namespace GSTHD
 
         public void StartDragDrop()
         {
-            var dropContent = new DragDropContent(DragBehaviour.AutocheckDragDrop, ImageNames[1]);
+            if (ImageNames.Length == 0) return;
+
+            var dropContent = new DragDropContent(DragBehaviour.AutocheckDragDrop, ImageNames[System.Math.Min(1, ImageNames.Length - 1)]);
             DoDragDrop(dropContent, DragDropEffects.Copy);
         }
 

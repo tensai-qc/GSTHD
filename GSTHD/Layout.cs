@@ -152,10 +152,6 @@ namespace GSTHD
                 throw new InvalidLayoutFileException(FilePath, "no LayoutSettings section");
             }
             Settings = JsonConvert.DeserializeObject<LayoutSettings>(settingsToken.ToString());
-            if (Settings.DefaultDungeonNames?.FontSize != null)
-            {
-                Settings.DefaultDungeonNames.FontSize = FontDim(Settings.DefaultDungeonNames.FontSize.Value);
-            }
         }
 
         private void SetSizeFromSettings()
@@ -310,6 +306,7 @@ namespace GSTHD
                         foreach (var element in category.Value)
                         {
                             var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointMedallion>();
+                            obj.Label = MedallionLabel.WithDefaults(obj.Label, activeSettings.DefaultDungeonNames);
                             ScaleObject(obj);
                             if (obj.Visible)
                             {
@@ -509,6 +506,20 @@ namespace GSTHD
         public int? FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle? FontStyle { get; set; }
+
+        public static MedallionLabel WithDefaults(MedallionLabel label, MedallionLabel defaults)
+        {
+            label = label ?? new MedallionLabel();
+            defaults = defaults ?? new MedallionLabel();
+            return new MedallionLabel
+            {
+                TextCollection = label.TextCollection ?? defaults.TextCollection,
+                DefaultValue = label.DefaultValue ?? defaults.DefaultValue,
+                FontSize = label.FontSize ?? defaults.FontSize,
+                FontName = label.FontName ?? defaults.FontName,
+                FontStyle = label.FontStyle ?? defaults.FontStyle,
+            };
+        }
     }
 
     public class ObjectPointMedallion
