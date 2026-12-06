@@ -109,8 +109,7 @@ namespace GSTHD
                         data.LabelFontName ?? SystemFonts.DefaultFont.Name,
                         // scale includes the display DPI, which a size in points already follows
                         data.LabelFontSize > 0 ? data.LabelFontSize : System.Math.Max(1, (int)System.Math.Round(10 * scale / Dpi.Scale)),
-                        data.LabelFontStyle,
-                        data.LabelHighDpiFontBoost),
+                        data.LabelFontStyle),
                     ForeColor = data.LabelColor,
                     AutoSize = false,
                     TextAlign = ContentAlignment.MiddleCenter,

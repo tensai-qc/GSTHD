@@ -106,6 +106,12 @@ namespace GSTHD
             ((PanelWothBarren)panel).SetSuggestionContainer();
         }
 
+        // The places as the labels show them (see the Enter handlers); the text boxes show them as listed
+        private static IEnumerable<string> LabelTexts(Dictionary<string, string> placesWithTag)
+        {
+            return placesWithTag.Keys.Select(place => place.ToUpper().Trim());
+        }
+
         public void PanelWoth(Dictionary<string, string> PlacesWithTag, ObjectPanelWotH data)
         {
             ListImage_WothItemsOption = data.GossipStoneImageCollection ?? Settings.DefaultGossipStoneImages;
@@ -116,7 +122,7 @@ namespace GSTHD
             {
                 ForeColor = data.LabelColor,
                 BackColor = data.LabelBackColor,
-                Font = Dpi.CreateFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, data.LabelHighDpiFontBoost),
+                Font = Dpi.CreateFittedFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, LabelTexts(PlacesWithTag)),
                 Width = data.Width,
                 Height = data.LabelHeight,
             };
@@ -126,7 +132,7 @@ namespace GSTHD
                 PlacesWithTag,
                 new Point(0, 0),
                 data.TextBoxBackColor,
-                Dpi.CreateFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, data.TextBoxHighDpiFontBoost),
+                Dpi.CreateFittedFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, PlacesWithTag.Keys),
                 data.TextBoxName,
                 new Size(data.Width, data.TextBoxHeight),
                 data.TextBoxText
@@ -146,7 +152,7 @@ namespace GSTHD
             {
                 ForeColor = data.LabelColor,
                 BackColor = data.LabelBackColor,
-                Font = Dpi.CreateFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, data.LabelHighDpiFontBoost),
+                Font = Dpi.CreateFittedFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, LabelTexts(PlacesWithTag)),
                 Width = data.LabelWidth,
                 Height = data.LabelHeight
             };
@@ -156,7 +162,7 @@ namespace GSTHD
                     PlacesWithTag,
                     new Point(0, 0),
                     data.TextBoxBackColor,
-                    Dpi.CreateFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, data.TextBoxHighDpiFontBoost),
+                    Dpi.CreateFittedFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, PlacesWithTag.Keys),
                     data.TextBoxName,
                     new Size(data.TextBoxWidth, data.TextBoxHeight),
                     data.TextBoxText

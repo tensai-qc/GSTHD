@@ -59,9 +59,8 @@ namespace GSTHD
         public Color GoalBackColor { get => Local.GoalBackColor; }
         public MedallionLabel DefaultDungeonNames { get; private set; }
 
-        // Built into the application, under the user's and the layout's defaults. The sometimes hints keep
-        // their exact size on scaled displays: their text already filled the boxes.
-        private static readonly JObject BuiltInSometimesHints = new JObject { ["HighDpiFontBoost"] = 0, ["TextPadding"] = 4 };
+        // Built into the application, under the user's and the layout's defaults
+        private static readonly JObject BuiltInSometimesHints = new JObject { ["TextPadding"] = 4 };
 
         private static readonly JsonMergeSettings DefaultsMerge = new JsonMergeSettings
         {
@@ -137,7 +136,6 @@ namespace GSTHD
             DefaultDungeonNames.FontName = Layout.DefaultDungeonNames.FontName ?? Local.DefaultDungeonNames.FontName;
             DefaultDungeonNames.FontSize = Layout.DefaultDungeonNames.FontSize.GetValueOrDefault(Local.DefaultDungeonNames.FontSize.Value);
             DefaultDungeonNames.FontStyle = Layout.DefaultDungeonNames.FontStyle.GetValueOrDefault(Local.DefaultDungeonNames.FontStyle.Value);
-            DefaultDungeonNames.HighDpiFontBoost = Layout.DefaultDungeonNames.HighDpiFontBoost ?? Local.DefaultDungeonNames.HighDpiFontBoost;
         }
 
         private void UpdateFromLocal()
@@ -148,7 +146,6 @@ namespace GSTHD
             DefaultDungeonNames.FontName = Local.DefaultDungeonNames.FontName;
             DefaultDungeonNames.FontSize = Local.DefaultDungeonNames.FontSize;
             DefaultDungeonNames.FontStyle = Local.DefaultDungeonNames.FontStyle;
-            DefaultDungeonNames.HighDpiFontBoost = Local.DefaultDungeonNames.HighDpiFontBoost;
         }
     }
 }

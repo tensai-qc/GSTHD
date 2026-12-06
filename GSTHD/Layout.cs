@@ -245,7 +245,7 @@ namespace GSTHD
                                     Text = obj.Text,
                                     Left = obj.X,
                                     Top = obj.Y,
-                                    Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle, obj.HighDpiFontBoost),
+                                    Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle),
                                     ForeColor = Color.FromName(obj.Color),
                                     BackColor = Color.Transparent,
                                     AutoSize = true,
@@ -265,7 +265,7 @@ namespace GSTHD
                                 Controls.Add(new TextBox()
                                 {
                                     BackColor = obj.BackColor,
-                                    Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle, obj.HighDpiFontBoost),
+                                    Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle),
                                     ForeColor = obj.FontColor,
                                     Size = new Size(obj.Width, obj.Height),
                                     Location = new Point(obj.X, obj.Y),
@@ -462,7 +462,6 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
-        public float? HighDpiFontBoost { get; set; }
         public string Color { get; set; }
         public bool Visible { get; set; }
     }
@@ -476,7 +475,6 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
-        public float? HighDpiFontBoost { get; set; }
         public Color FontColor { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
@@ -517,7 +515,6 @@ namespace GSTHD
         public int? FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle? FontStyle { get; set; }
-        public float? HighDpiFontBoost { get; set; }
     }
 
     public class ObjectPointMedallion
@@ -556,7 +553,6 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
-        public float? HighDpiFontBoost { get; set; }
         public Color FontColor { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
@@ -581,7 +577,6 @@ namespace GSTHD
         public string TextBoxFontName { get; set; }
         public int TextBoxFontSize { get; set; }
         public FontStyle TextBoxFontStyle { get; set; }
-        public float? TextBoxHighDpiFontBoost { get; set; }
         public int TextBoxHeight { get; set; }
         public string TextBoxText { get; set; }
 
@@ -590,7 +585,6 @@ namespace GSTHD
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
-        public float? LabelHighDpiFontBoost { get; set; }
         public int LabelHeight { get; set; }
 
         public Size GossipStoneSize { get; set; }
@@ -622,7 +616,6 @@ namespace GSTHD
         public string TextBoxFontName { get; set; }
         public int TextBoxFontSize { get; set; }
         public FontStyle TextBoxFontStyle { get; set; }
-        public float? TextBoxHighDpiFontBoost { get; set; }
         public int TextBoxWidth { get; set; }
         public int TextBoxHeight { get; set; }
         public string TextBoxText { get; set; }
@@ -632,7 +625,6 @@ namespace GSTHD
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
-        public float? LabelHighDpiFontBoost { get; set; }
         public int LabelWidth { get; set; }
         public int LabelHeight { get; set; }
     }
@@ -661,7 +653,6 @@ namespace GSTHD
         public string LabelFontName { get; set; }
         public int LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
-        public float? LabelHighDpiFontBoost { get; set; }
         public Color LabelColor { get; set; }
         public Color CountMaxLabelColor { get; set; }
 

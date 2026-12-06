@@ -15,7 +15,7 @@ namespace GSTHD
         public SometimesHint(SortedSet<string> listSometimesHints, AutoFillTextBox textInput)
         {
             this.BackColor = textInput.BackColor;
-            this.Font = Dpi.CreateFont(textInput.FontName, textInput.FontSize, textInput.FontStyle, textInput.HighDpiFontBoost);
+            this.Font = Dpi.CreateFont(textInput.FontName, textInput.FontSize, textInput.FontStyle);
             this.ForeColor = textInput.FontColor;
             this.Name = textInput.Name;
             this.ListSometimesHints = listSometimesHints;

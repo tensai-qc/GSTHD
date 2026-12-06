@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -17,6 +17,9 @@ namespace GSTHD.Tests
     static class TestFolder
     {
         private static string copy;
+        // Held open while this run uses its copy: another run (command line, VS Code) must not delete it
+        private static FileStream copyLock;
+        private const string LockName = ".running";
 
         public static string Source
         {
@@ -43,22 +46,33 @@ namespace GSTHD.Tests
 
                     copy = Path.Combine(Path.GetTempPath(), "GSTHD.Tests", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
                     CopyDirectory(source, copy);
+                    copyLock = new FileStream(Path.Combine(copy, LockName), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                 }
                 Directory.SetCurrentDirectory(copy);
                 return copy;
             }
         }
 
-        /// <summary>Deletes the copies (this run's and those an interrupted run left).</summary>
+        /// <summary>Deletes the copies: this run's and those an interrupted run left, not those of a run in progress.</summary>
         public static void Cleanup()
         {
             string parent = Path.Combine(Path.GetTempPath(), "GSTHD.Tests");
             Directory.SetCurrentDirectory(Path.GetTempPath());
+            copyLock?.Dispose();
+            copyLock = null;
             copy = null;
             if (!Directory.Exists(parent)) return;
             foreach (string dir in Directory.GetDirectories(parent))
             {
-                try { Directory.Delete(dir, true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                try
+                {
+                    string lockPath = Path.Combine(dir, LockName);
+                    if (File.Exists(lockPath))
+                        new FileStream(lockPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose();   // throws if in use
+                    Directory.Delete(dir, true);
+                }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
             }
         }
 

@@ -46,8 +46,6 @@ namespace GSTHD
                     data.Label.FontSize = Settings.DefaultDungeonNames.FontSize;
                 if (!data.Label.FontStyle.HasValue)
                     data.Label.FontStyle = Settings.DefaultDungeonNames.FontStyle;
-                if (!data.Label.HighDpiFontBoost.HasValue)
-                    data.Label.HighDpiFontBoost = Settings.DefaultDungeonNames.HighDpiFontBoost;
             }
 
             DungeonNames = data.Label.TextCollection;
@@ -78,8 +76,7 @@ namespace GSTHD
 
             SelectedDungeon = new TransparentLabel
             {
-                Font = Dpi.CreateFont(new FontFamily(data.Label.FontName), data.Label.FontSize.Value, data.Label.FontStyle.Value,
-                    data.Label.HighDpiFontBoost),
+                Font = Dpi.CreateFont(new FontFamily(data.Label.FontName), data.Label.FontSize.Value, data.Label.FontStyle.Value),
                 Text = DungeonNames[DefaultDungeonIndex],
                 BackColor = Color.Transparent,
                 ForeColor = Color.White,

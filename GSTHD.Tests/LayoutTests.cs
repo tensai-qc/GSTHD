@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
@@ -19,7 +19,8 @@ namespace GSTHD.Tests
         [OneTimeSetUp]
         public void VisualStyles()
         {
-            // As Program.Main: the themed borders of the text boxes need them
+            // As Program.Main: the themed borders of the text boxes need them. Not DPI-aware: the display scales
+            // are simulated (Dpi.Scale), the process stays at 96 DPI
             Application.EnableVisualStyles();
             try { Application.SetCompatibleTextRenderingDefault(false); } catch (InvalidOperationException) { }
         }
@@ -97,6 +98,70 @@ namespace GSTHD.Tests
                 }
             }
             Report(problems);
+        }
+
+        static IEnumerable<TestCaseData> PlaceNameCases()
+        {
+            foreach (string layout in TestFolder.Layouts())
+                foreach (double dpi in DisplayScales)
+                    yield return new TestCaseData(layout, dpi)
+                        .SetArgDisplayNames(Path.GetFileNameWithoutExtension(layout), $"display {dpi * 100}%");
+        }
+
+        /// <summary>The widest place names fit in the WotH and Barren panels, without "...".</summary>
+        [TestCaseSource(nameof(PlaceNameCases))]
+        public void PlaceNamesFit(string layout, double displayScale)
+        {
+            var problems = new List<string>();
+            using (var session = new AppSession(TestFolder.PrepareLayout(layout, 100), displayScale))
+            {
+                CheckLoaded(session, problems);
+                if (session.Layout != null)
+                {
+                    foreach (var panel in Descendants(session.Layout).OfType<PanelWothBarren>().ToList())
+                        CheckPlaceNames(panel, problems);
+                }
+            }
+            Report(problems);
+        }
+
+        // The places whose names are the widest in the usual fonts
+        static readonly string[] WidePlaces = { "Gerudo Training Grounds", "Shadow Temple", "Death Mountain Crater" };
+
+        static void CheckPlaceNames(PanelWothBarren panel, List<string> problems)
+        {
+            bool woth = IsWotH(panel);
+            string kind = (woth ? "WotH" : "Barren") + $" panel at {panel.Left},{panel.Top}";
+            var field = panel.textBoxCustom.TextBoxField;
+            int maxRows = (int)typeof(PanelWothBarren).GetField("NbMaxRows", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(panel);
+            if (maxRows <= 0 || !field.Visible) return;
+
+            foreach (string place in WidePlaces.Take(maxRows))
+            {
+                int before = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
+                field.Text = place;
+                Input.Key(field, Keys.Enter);
+                int after = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
+                if (after != before + 1) continue;   // not added (checked by Autocomplete)
+
+                Label label = woth ? (Label)panel.ListWotH.Last().LabelPlace : panel.ListBarren.Last().LabelPlace;
+                // as the labels draw their text (LabelExtended for WotH, a standard Label for Barren)
+                var flags = woth
+                    ? TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.WordEllipsis
+                    : TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter;
+                // with the label's own Graphics, as when it paints (the font's size goes through the display's DPI)
+                int needed;
+                using (var g = label.CreateGraphics())
+                    needed = TextRenderer.MeasureText(g, label.Text, label.Font, new Size(int.MaxValue, int.MaxValue), flags).Width
+                        + label.Padding.Horizontal;
+                // the part of the label that shows: a panel narrower than its labels cuts them, without "..."
+                int has = VisibleWidth(label);
+                TestContext.WriteLine($"{kind}: \"{label.Text}\" {needed} px in {has} px (label {label.Width} px, font {label.Font.Size} px)");
+                if (needed > has)
+                    problems.Add($"{kind}: \"{label.Text}\" cut, needs {needed} px, shows {has} px" +
+                        (has < label.ClientSize.Width ? $" (the panel is narrower than its {label.ClientSize.Width} px labels)" : "") +
+                        $" (font {label.Font.Size:0} px at this display).");
+            }
         }
 
         // ---- Loading ----
@@ -534,6 +599,15 @@ namespace GSTHD.Tests
             // The text box moved under the new entry, still in the window
             if (!session.Form.RectangleToScreen(session.Form.ClientRectangle).IntersectsWith(field.RectangleToScreen(field.ClientRectangle)))
                 problems.Add($"{kind} at {panel.Left},{panel.Top}: the text box left the window after one entry.");
+        }
+
+        /// <summary>Width of the label that is not clipped by its parents (panel, layout).</summary>
+        static int VisibleWidth(Control c)
+        {
+            Rectangle visible = c.RectangleToScreen(c.ClientRectangle);
+            for (Control p = c.Parent; p != null; p = p.Parent)
+                visible.Intersect(p.RectangleToScreen(p.ClientRectangle));
+            return System.Math.Max(0, visible.Width);
         }
 
         static bool IsWotH(PanelWothBarren panel)

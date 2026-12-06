@@ -65,7 +65,6 @@ namespace GSTHD
         private void LoadSettings()
         {
             LocalSettings = LoadLocalSettings();
-            Dpi.FontBoost = LocalSettings.HighDpiFontBoost / 100.0;
             ActiveSettings = new Settings(LocalSettings);
         }
 

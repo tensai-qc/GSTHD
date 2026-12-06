@@ -44,7 +44,6 @@ namespace GSTHD
         public bool EnableBarrenColors { get; set; } = true;
         public KnownColor LastWothColor { get; set; } = KnownColor.BlueViolet;
         public Color GoalBackColor { get; set; } = Color.Transparent;
-        public float HighDpiFontBoost { get; set; } = 5;
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultLabels { get; set; }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultTextBoxes { get; set; }
         [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultItems { get; set; }
@@ -68,7 +67,6 @@ namespace GSTHD
             FontName = "Consolas",
             FontSize = 8,
             FontStyle = FontStyle.Bold,
-            HighDpiFontBoost = 15,
         };
     }
 }
