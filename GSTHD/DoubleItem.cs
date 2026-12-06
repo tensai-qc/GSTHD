@@ -7,25 +7,21 @@ namespace GSTHD
 {
     class DoubleItem : TransparentPictureBox
     {
+        // 0 to 3: neither half, left, right, both halves colored; 4 and 5: dragged with the left and right buttons
         readonly List<string> ListImageName;
         bool isMouseDown = false;
         bool isColoredLeft = false;
         bool isColoredRight = false;
-        Size DoubleItemSize;
 
         public DoubleItem(ObjectPoint data)
         {
-            if(data.ImageCollection != null)
-                ListImageName = data.ImageCollection.ToList();
-
-            DoubleItemSize = data.Size;
+            ListImageName = data.ImageCollection?.ToList() ?? new List<string>();
 
             if (ListImageName.Count > 0)
             {
-                this.Name = ListImageName[0];
-                this.Image = ImageCache.Get(ListImageName[0]);
+                UpdateImage();
                 this.SizeMode = PictureBoxSizeMode.StretchImage;
-                this.Size = DoubleItemSize;
+                this.Size = data.Size;
             }
 
             this.BackColor = Color.Transparent;
@@ -37,88 +33,42 @@ namespace GSTHD
             this.MouseMove += this.Click_MouseMove;
         }
 
+        private void UpdateImage()
+        {
+            int index = (isColoredLeft ? 1 : 0) + (isColoredRight ? 2 : 0);
+            if (index >= ListImageName.Count) return;
+            this.Image = ImageCache.Get(ListImageName[index]);
+            this.Name = ListImageName[index];
+        }
+
         private void Click_MouseUp(object sender, MouseEventArgs e)
         {
             if (e.Button == MouseButtons.Left)
-            {
-                if (!isColoredLeft && !isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[1]);
-                    this.Name = ListImageName[1];
-                    isColoredLeft = true;
-                }
-                else if (isColoredLeft && !isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[0]);
-                    this.Name = ListImageName[0];
-                    isColoredLeft = false;
-                }
-                else if (!isColoredLeft && isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[3]);
-                    this.Name = ListImageName[3];
-                    isColoredLeft = true;
-                }
-                else if (isColoredLeft && isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[2]);
-                    this.Name = ListImageName[2];
-                    isColoredLeft = false;
-                }
-
-            }
-            if (e.Button == MouseButtons.Right)
-            {
-                if (!isColoredLeft && !isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[2]);
-                    this.Name = ListImageName[2];
-                    isColoredRight = true;
-                }
-                else if (isColoredLeft && !isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[3]);
-                    this.Name = ListImageName[3];
-                    isColoredRight = true;
-                }
-                else if (!isColoredLeft && isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[0]);
-                    this.Name = ListImageName[0];
-                    isColoredRight = false;
-                }
-                else if (isColoredLeft && isColoredRight)
-                {
-                    this.Image = ImageCache.Get(ListImageName[1]);
-                    this.Name = ListImageName[1];
-                    isColoredRight = false;
-                }
-            }
+                isColoredLeft = !isColoredLeft;
+            else if (e.Button == MouseButtons.Right)
+                isColoredRight = !isColoredRight;
+            else
+                return;
+            UpdateImage();
         }
 
         private void Click_MouseDown(object sender, MouseEventArgs e)
         {
-            if (e.Clicks != 1)
-                isMouseDown = false;
-            else isMouseDown = true;
+            isMouseDown = e.Clicks == 1;
         }
-
 
         private void Click_MouseMove(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && isMouseDown)
-            {
-                // TODO change that bool to DragBehaviour.AutocheckDragDrop
-                var dropContent = new DragDropContent(false, ListImageName[4]);
-                this.DoDragDrop(dropContent, DragDropEffects.Copy);
-                isMouseDown = false;
-            }
-            if (e.Button == MouseButtons.Right && isMouseDown)
-            {
-                var dropContent = new DragDropContent(false, ListImageName[5]);
-                this.DoDragDrop(dropContent, DragDropEffects.Copy);
-                isMouseDown = false;
-            }
+            if (!isMouseDown) return;
+
+            int index = e.Button == MouseButtons.Left ? 4 : e.Button == MouseButtons.Right ? 5 : -1;
+            if (index < 0) return;
+            isMouseDown = false;
+            if (index >= ListImageName.Count) return;
+
+            // TODO change that bool to DragBehaviour.AutocheckDragDrop
+            var dropContent = new DragDropContent(false, ListImageName[index]);
+            this.DoDragDrop(dropContent, DragDropEffects.Copy);
         }
     }
 }
