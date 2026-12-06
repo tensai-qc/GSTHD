@@ -46,8 +46,7 @@ namespace GSTHD
             }
         }
 
-        // The area the text itself covers, plus a small margin: the label's own rectangle also holds the
-        // line spacing and the inner padding, which would make the plate much larger than the text.
+        // The text itself plus a small margin: the label's rectangle also holds line spacing and padding
         private Rectangle TextBounds(Graphics g)
         {
             int margin = Dpi.Px(2);
@@ -72,9 +71,8 @@ namespace GSTHD
             return Rectangle.Intersect(new Rectangle(left, top, width + 2 * margin, bottom - top), ClientRectangle);
         }
 
-        // A transparent background in WinForms only shows the parent, not the sibling controls underneath:
-        // a label over a medallion would cut a notch in its image. Draw the images of the picture boxes
-        // behind the label (lowest first), the way they draw themselves.
+        // A transparent background only shows the parent, not the siblings underneath: a label over a medallion
+        // would cut a notch in its image.
         private void PaintImagesBehind(PaintEventArgs e)
         {
             if (Parent == null) return;

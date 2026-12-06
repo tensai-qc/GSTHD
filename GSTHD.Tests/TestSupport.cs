@@ -11,8 +11,8 @@ using NUnit.Framework;
 namespace GSTHD.Tests
 {
     /// <summary>
-    /// The tested GSTHD folder, copied once to a temporary folder (the tests never change the original), which
-    /// becomes the current directory, as the application's folder is when it runs.
+    /// The tested folder, copied once to a temporary folder (the original is never changed) that becomes the
+    /// current directory, as the exe's folder does when the application runs.
     /// </summary>
     static class TestFolder
     {
@@ -76,10 +76,7 @@ namespace GSTHD.Tests
             }
         }
 
-        /// <summary>
-        /// Layouts of the tested folder, relative to Layouts with "/" ("Folder/Layout.json"): sub-folders
-        /// included (Load Layout shows them as submenus), except "archive" (old layouts, kept for reference).
-        /// </summary>
+        /// <summary>Relative to Layouts, with "/". Sub-folders included, except "archive".</summary>
         public static IEnumerable<string> Layouts()
         {
             string dir = Path.Combine(Source, "Layouts");
@@ -108,8 +105,8 @@ namespace GSTHD.Tests
         }
 
         /// <summary>
-        /// The layout to load, as ActiveLayout: the file itself, or for another user scale a copy with its
-        /// AppSize.Scale changed (next to it, so that its relative paths stay valid).
+        /// As ActiveLayout: the file, or for another scale a copy with AppSize.Scale changed, next to it (relative
+        /// paths stay valid).
         /// </summary>
         public static string PrepareLayout(string fileName, int userScale)
         {
@@ -119,7 +116,6 @@ namespace GSTHD.Tests
             string path = Path.Combine(root, "Layouts", fileName);
             var json = JsonText.Parse(File.ReadAllText(path));
             ((JObject)json["AppSize"])["Scale"] = userScale.ToString();
-            // in the same folder, as the layout's own name ("Folder/__test_scale75_Layout.json")
             int slash = fileName.LastIndexOf('/');
             string variant = fileName.Substring(0, slash + 1) + $"__test_scale{userScale}_" + fileName.Substring(slash + 1);
             File.WriteAllText(Path.Combine(root, "Layouts", variant), json.ToString());
@@ -152,8 +148,8 @@ namespace GSTHD.Tests
         }
 
         /// <summary>
-        /// Windows limits a window to the size of the screens: at a display scale higher than this computer's,
-        /// the layout would not fit (it does on the screen of someone using that scale). No limit here.
+        /// No limit to the screens' size: at a display scale higher than this computer's, the layout would not fit
+        /// (it does on a screen using that scale).
         /// </summary>
         protected override void WndProc(ref Message m)
         {
@@ -177,10 +173,7 @@ namespace GSTHD.Tests
         }
     }
 
-    /// <summary>
-    /// One application session: the settings and layout chosen, the main window shown off-screen, the
-    /// message boxes captured instead of shown.
-    /// </summary>
+    /// <summary>Main window off-screen, message boxes captured.</summary>
     sealed class AppSession : IDisposable
     {
         public static readonly Point OffScreen = new Point(-12000, -12000);
@@ -294,9 +287,8 @@ namespace GSTHD.Tests
                 case MouseButtons.Middle: down = WM_MBUTTONDOWN; up = WM_MBUTTONUP; flag = MK_MBUTTON; break;
                 default: throw new ArgumentException(nameof(button));
             }
-            // WinForms ignores a button down (no MouseDown event) when the real mouse buttons change while it is
-            // handled: the person using the computer clicking elsewhere during the tests. The element did not
-            // react then: send it again.
+            // WinForms ignores a button down (no MouseDown) when the real mouse buttons change while it is handled
+            // (someone clicking elsewhere during the tests): sent again.
             bool fired = false;
             MouseEventHandler onDown = (s, e) => fired = true;
             target.MouseDown += onDown;

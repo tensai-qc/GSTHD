@@ -29,18 +29,14 @@ namespace GSTHD.Util
             return (a / b - Convert.ToInt32(((a < 0) ^ (b < 0)) && (a % b != 0)));
         }
 
-        /// <summary>
-        /// Floored modulo (the sign of the result is the same as the divisor's).
-        /// </summary>
+        /// <summary>Floored modulo: the result has the divisor's sign.</summary>
         public static int FMod(int a, int b)
         {
             if (b == 0) throw new Exception.ModuloByZeroException();
             return a - b * FlooredDiv(a, b);
         }
 
-        /// <summary>
-        /// Euclidean modulo (the result is always positive).
-        /// </summary>
+        /// <summary>Euclidean modulo: the result is never negative.</summary>
         public static int EMod(int a, int b)
         {
             if (b == 0) throw new Exception.ModuloByZeroException();

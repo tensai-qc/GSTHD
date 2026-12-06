@@ -29,6 +29,7 @@ namespace GSTHD
         public PictureBox GoModeImage = new PictureBox();
         Size GoModeImageSize;
 
+        // A transparent control only shows its parent: the elements over the glow paint it behind themselves
         public static void PaintGlowBehind(Control c, PaintEventArgs e)
         {
             var gm = Current;
@@ -45,7 +46,6 @@ namespace GSTHD
 
         private void BuildFrames(string file, double scale, float intensity)
         {
-            // Missing glow image: no glow (reported in the load warning)
             if (!System.IO.File.Exists(@"Resources/" + file))
             {
                 LoadWarnings.MissingImage(file);
@@ -184,7 +184,7 @@ namespace GSTHD
             pbox.Name = ListImageName[imageIndex];
             pbox.Size = GoModeImageSize;
 
-            if (imageIndex <= 0 || glowFrames == null)   // no glow image (missing file): no glow
+            if (imageIndex <= 0 || glowFrames == null)
             {
                 this.Name = "NoImage";
                 this.Image = null;

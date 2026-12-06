@@ -228,7 +228,6 @@ namespace GSTHD
                     {
                         var selectedPlace = textbox.Text.ToUpper().Trim();
 
-                        // add woth if duplicates are allowed or if there aren't any duplicates
                         if (Settings.EnableDuplicateWoth || !ListWotH.Any(x => x.Name == selectedPlace))
                         {
                             WotH newWotH = null;
@@ -253,7 +252,6 @@ namespace GSTHD
                             {
                                 this.Controls.Add(gossipStone);
                             }
-                            //Move TextBoxCustom
                             textBoxCustom.NewLocation(new Point(0, newWotH.LabelPlace.Location.Y + newWotH.LabelPlace.Height), this.Location);
                         }
                     }

@@ -47,8 +47,7 @@ namespace GSTHD
 
         [DllImport("user32.dll")] private static extern IntPtr SendMessage(IntPtr hWnd, int msg, IntPtr wParam, IntPtr lParam);
 
-        // The themed border shows a blue line at the bottom while focused (and changes on hover): drawn here,
-        // always in its normal state. Without visual styles, the native border (and the text at the top).
+        // Drawn here in its normal state: the themed border has a blue line while focused and changes on hover
         protected override bool PaintsNonClient =>
             BorderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles &&
             VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL));
@@ -82,8 +81,8 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// The themed border recolored with BorderColor: its brightness, drawn over black, is used as coverage,
-        /// so the shape (rounded corners, antialiasing, darker bottom row) stays native.
+        /// The themed border's brightness, drawn over black, is the coverage of BorderColor: the native shape stays
+        /// (rounded corners, antialiasing).
         /// </summary>
         private Bitmap GetTintedBorder(VisualStyleRenderer renderer, Size size, Color background)
         {

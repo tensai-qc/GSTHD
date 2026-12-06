@@ -27,7 +27,7 @@ namespace GSTHD
         private int Dim(int v) => v <= 0 ? v : Math.Max(1, Pos(v));
         private Size Dim(Size s) => new Size(Dim(s.Width), Dim(s.Height));
 
-        // Font sizes are in points, which already follow the display DPI: only the Scale setting applies.
+        // Points already follow the display DPI
         private int FontDim(int v) => v <= 0 ? v : Math.Max(1, (int)Math.Round(v * UserScale));
 
         public Layout(string filePath)
@@ -175,8 +175,7 @@ namespace GSTHD
         private const string RootSometimesHintsFile = "sometimes_hints.json";
 
         /// <summary>
-        /// Autocomplete list of the sometimes hints: the layout's file ("Sometimes", without .json), else
-        /// sometimes_hints.json next to the exe, else none (no autocomplete). Silent: no warning, no error.
+        /// The layout's file ("Sometimes", without .json), else sometimes_hints.json, else none. No warning.
         /// </summary>
         private void LoadSometimesHints(SortedSet<string> hints)
         {
@@ -436,7 +435,8 @@ namespace GSTHD
                         break;
                 }
             }
-            // Go Mode must be added last
+            // Last: at the back of the z-order, so that its glow, larger than the icon, does not cover the elements
+            // around it (they paint it behind themselves, see GoMode.PaintGlowBehind)
             if (goMode != null)
             {
                 Controls.Add(goMode);

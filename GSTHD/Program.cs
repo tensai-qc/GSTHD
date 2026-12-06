@@ -6,16 +6,12 @@ namespace GSTHD
 {
     static class Program
     {
-        /// <summary>
-        /// The main entry point for the application.
-        /// </summary>
         [STAThread]
         static void Main()
         {
             Dpi.EnableAwareness();
 
-            // Settings, layouts and images are read from the application's folder, whatever folder it was
-            // started from (a shortcut can set another one)
+            // Settings, layouts and images are read next to the exe, whatever the folder it was started from
             Directory.SetCurrentDirectory(Application.StartupPath);
 
             Application.EnableVisualStyles();

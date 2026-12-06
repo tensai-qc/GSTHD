@@ -33,10 +33,7 @@ namespace GSTHD
         /// <summary>Whether this class paints the non-client area (and so may center the text).</summary>
         protected virtual bool PaintsNonClient => true;
 
-        /// <summary>
-        /// Paints the non-client area: bounds is the whole window, client the text line (excluded from the clip).
-        /// By default the box's background (there is no border).
-        /// </summary>
+        /// <summary>bounds: the whole window; client: the text line, excluded from the clip.</summary>
         protected virtual void PaintNonClient(Graphics g, Rectangle bounds, Rectangle client)
         {
             using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, bounds);

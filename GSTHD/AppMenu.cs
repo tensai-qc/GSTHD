@@ -9,9 +9,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    /// <summary>
-    /// The application's menu, opened from the title bar's menu button (three dots): Load Layout, Settings and Reload.
-    /// </summary>
+    /// <summary>Opened from the title bar's menu button.</summary>
     public class AppMenu
     {
         private struct MenuItems
@@ -19,13 +17,6 @@ namespace GSTHD
             public ToolStripMenuItem LoadLayout;
             public ToolStripMenuItem Settings;
             public ToolStripMenuItem Reload;
-
-            // Settings
-            // Layout Settings
-            // BackgroundColor?
-            // Default Woth Gossip Stone Count?
-            // Default Path Goal Count?
-            // Default Woth Color Index?
 
             // Scroll Wheel
             public ToolStripMenuItem InvertScrollWheel;
@@ -75,10 +66,10 @@ namespace GSTHD
         Dictionary<Settings.SongMarkerBehaviourOption, ToolStripMenuItem> SongMarkerBehaviourOptions;
         Dictionary<KnownColor, ToolStripMenuItem> LastWothColorOptions;
 
-        // Layouts offered by Load Layout: the JSON files of this folder, next to the executable
+        // Relative: the current directory is the executable's (Program.Main)
         private const string LayoutsFolder = "Layouts";
 
-        // The form's current settings: Reload replaces them with a fresh copy read from disk
+        // Not kept: Reload replaces the form's settings
         LocalSettings LocalSettings => Form.LocalSettings;
 
         public AppMenu(MainForm form)
@@ -98,8 +89,8 @@ namespace GSTHD
             Items = new MenuItems();
 
             Items.LoadLayout = new ToolStripMenuItem("Load Layout");
-            // Listed now so that the item has a submenu (and DropDownOpening fires); scanned again at each
-            // opening so that a layout added meanwhile shows up
+            // Filled now so that the item has a submenu (and DropDownOpening fires), again at each opening for
+            // layouts added meanwhile
             FillLayoutList();
             Items.LoadLayout.DropDownOpening += (s, e) => FillLayoutList();
 
@@ -307,8 +298,8 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Adds the layouts of this folder to the menu: each sub-folder holding layouts becomes a submenu (first,
-        /// as in Windows Explorer), then the folder's own files. False if there are none, sub-folders included.
+        /// Sub-folders holding layouts become submenus, first (as in Windows Explorer). False if no layout, sub-folders
+        /// included.
         /// </summary>
         /// <param name="folder">Relative to the executable, with "/": the form ActiveLayout is saved in.</param>
         private bool AddLayouts(ToolStripMenuItem menu, string folder)
@@ -343,7 +334,7 @@ namespace GSTHD
             CheckActiveLayout(Items.LoadLayout.DropDownItems, FullPath(ActiveLayoutPath(LocalSettings.ActiveLayout)));
         }
 
-        // The active layout is checked, and so are the submenus that lead to it. True if found here.
+        // Submenus leading to the active layout are checked too. True if found here.
         private static bool CheckActiveLayout(ToolStripItemCollection items, string active)
         {
             bool found = false;
@@ -441,7 +432,6 @@ namespace GSTHD
             SaveSettings();
         }
 
-        // One option of a list was clicked: check it alone, and return its value
         private static T Choose<T>(Dictionary<T, ToolStripMenuItem> options, object sender)
         {
             var choice = (ToolStripMenuItem)sender;

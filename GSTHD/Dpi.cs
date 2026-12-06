@@ -8,8 +8,8 @@ using System.Windows.Forms;
 namespace GSTHD
 {
     /// <summary>
-    /// The application is system DPI-aware: Windows no longer stretches it, so it must scale its own
-    /// pixel sizes. Fonts are in points and already follow the DPI on their own.
+    /// The application is system DPI-aware: it scales its own pixel sizes. Fonts in points follow the DPI on
+    /// their own.
     /// </summary>
     static class Dpi
     {
@@ -19,9 +19,8 @@ namespace GSTHD
         private static double? scale;
 
         /// <summary>
-        /// Declares the process system DPI-aware. Call first in Main, before any window is created.
-        /// Done in code rather than in an application manifest, which the ClickOnce settings of the project
-        /// would leave as a separate file next to the exe, easily left out when copying the application.
+        /// Call first in Main, before any window is created. In code rather than in a manifest: with the project's
+        /// ClickOnce settings, a manifest is a separate file next to the exe, easily left out when copying it.
         /// </summary>
         public static void EnableAwareness()
         {
@@ -29,8 +28,7 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Ratio of the system DPI to 96 (1.25 at 125 % display scaling). Set only by the tests (GSTHD.Tests),
-        /// to simulate other display scales.
+        /// System DPI / 96. Set only by the tests, to simulate other display scales.
         /// </summary>
         public static double Scale
         {
@@ -47,10 +45,9 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Font for layout content. Layouts were tuned on the 96-DPI rendering, where Windows rounds a size in
-        /// points to whole pixels (8 pt gives 11 px) before the old bitmap stretching enlarged it. Rounding at
-        /// the actual DPI instead (8 pt gives 13 px at 120 DPI) makes small text visibly smaller than the
-        /// layout expects. So the size is rounded at 96 DPI first, then scaled: 11 px x 1.25 gives 14 px.
+        /// Layouts were tuned at 96 DPI, where a size in points is rounded to whole pixels (8 pt: 11 px). Rounded at
+        /// the actual DPI (8 pt: 13 px at 120 DPI), small text is smaller than the layout expects: rounded at 96 DPI,
+        /// then scaled (11 px × 1.25: 14 px).
         /// </summary>
         public static Font CreateFont(string familyName, float points, FontStyle style)
         {
@@ -64,12 +61,9 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Font for a text that can only be one of known texts (place names): on a scaled display, its size keeps
-        /// the widest of them as wide, relative to the layout, as at 100 % (as the old bitmap stretching did).
-        /// Scaling the size alone is not enough: letter widths are rounded to whole pixels, so a text gets wider
-        /// than the scale (Gerudo Training Grounds: 194 px at 15 px, 395 px at 30 px) and no longer fits where
-        /// the layout's author made it fit. So: the largest size, at most the scaled size, at which no text is
-        /// wider than its 100 % width times the scale.
+        /// For a text that is one of known texts (place names): the largest size, at most the scaled one, at which
+        /// none is wider than its 100 % width × the scale. Letter widths are rounded to whole pixels, so scaling the
+        /// size alone makes a text wider than the scale (Gerudo Training Grounds: 194 px at 15 px, 395 px at 30 px).
         /// </summary>
         public static Font CreateFittedFont(string familyName, float points, FontStyle style, IEnumerable<string> texts)
         {
@@ -115,10 +109,9 @@ namespace GSTHD
             double pixelsAt96 = Math.Round(points * 96 / 72);
             double pixels = Math.Max(1, Math.Round(pixelsAt96 * Scale));
 
-            // A hair under the size: to draw text (TextRenderer: labels, text boxes), WinForms converts the size
-            // in pixels to points and back at the display's DPI, rounding up. In a DPI-aware process at 120 DPI,
-            // the float error of that round trip made a third of the sizes a whole pixel larger (11, 12, 14,
-            // 19, 22... drawn as 12, 13, 15, 20, 23), so text got wider than measured and was cut ("...").
+            // A hair under the size: to draw text (TextRenderer), WinForms converts pixels to points and back at the
+            // display's DPI, rounding up. At 120 DPI, the float error of that round trip makes a third of the sizes
+            // a pixel larger (11 drawn as 12...): text wider than measured, cut.
             return (float)(pixels - 0.01);
         }
 

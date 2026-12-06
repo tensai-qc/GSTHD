@@ -14,8 +14,7 @@ namespace GSTHD
 
             var colors = new ThemedColorTable(background, dark);
 
-            // A popup menu is painted with its BackColor once set: give it the color of the dropdowns, not
-            // that of the window, which would make it look see-through.
+            // A popup menu is painted with its BackColor once set: the window's would look see-through
             menu.BackColor = colors.ToolStripDropDownBackground;
             menu.ForeColor = foreground;
             menu.Renderer = new ThemedRenderer(colors, dark);
@@ -57,7 +56,7 @@ namespace GSTHD
                 base.OnRenderArrow(e);
             }
 
-            // A shortcut (Ctrl+R) right-aligned with the submenu arrows, rather than right after its item's text
+            // Shortcuts right-aligned with the submenu arrows, rather than right after their item's text
             protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
             {
                 var item = e.Item as ToolStripMenuItem;
@@ -72,7 +71,6 @@ namespace GSTHD
                         e.TextFormat = (e.TextFormat & ~TextFormatFlags.HorizontalCenter) | TextFormatFlags.Right;
                     }
                 }
-                // Shortcuts dimmed towards the background, as in Windows 11 menus
                 if (shortcut && item.Enabled)
                     e.TextColor = Blend(e.TextColor, ColorTable.ToolStripDropDownBackground, ShortcutDimming);
                 base.OnRenderItemText(e);

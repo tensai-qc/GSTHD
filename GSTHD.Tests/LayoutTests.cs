@@ -30,10 +30,8 @@ namespace GSTHD.Tests
     }
 
     /// <summary>
-    /// Every layout of the tested folder (gsthd.runsettings), loaded as the application does at several display
-    /// scales (DPI) and layout scales (the layout's "Scale"): no warning or error, every icon reacts to the
-    /// clicks and the wheel as intended, the autocompletes suggest and complete.
-    /// Each test collects all the problems of its layout and lists them in its failure message.
+    /// Every layout of the tested folder, at several display and layout scales. Each test lists all the problems of
+    /// its layout in its failure message.
     /// </summary>
     [TestFixture]
     public class LayoutTests
@@ -404,7 +402,6 @@ namespace GSTHD.Tests
             if (label.Text != initial)
                 problems.Add($"{NameOf(medallion)}: middle click gives dungeon \"{label.Text}\", expected \"{initial}\".");
 
-            // the label stays centered under the medallion
             int labelCenter = label.Left + label.Width / 2, medallionCenter = medallion.Left + medallion.Width / 2;
             if (System.Math.Abs(labelCenter - medallionCenter) > 2)
                 problems.Add($"{NameOf(medallion)}: dungeon name \"{label.Text}\" not centered under it ({labelCenter} vs {medallionCenter}).");
@@ -546,7 +543,6 @@ namespace GSTHD.Tests
                 return;
             }
 
-            // A place, typed in part: it is suggested
             var places = JsonText.Parse(File.ReadAllText(Path.Combine(TestFolder.Root, "oot_places.json")));
             string place = places.Properties().Select(p => p.Name).FirstOrDefault(n => n.Length > 6) ?? "Kokiri Forest";
             string typed = place.Substring(0, place.Length - 2).ToLowerInvariant();
@@ -560,7 +556,6 @@ namespace GSTHD.Tests
                 problems.Add($"{kind} at {panel.Left},{panel.Top}: the suggestions are not shown.");
             if (items.Count == 0) return;
 
-            // Enter: the first suggestion is added
             string expected = items[0].ToUpper().Trim();
             int before = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
             Input.Key(field, Keys.Enter);
@@ -577,14 +572,12 @@ namespace GSTHD.Tests
                 if (entry.Name != expected)
                     problems.Add($"{kind} at {panel.Left},{panel.Top}: entry \"{entry.Name}\" added, expected \"{expected}\".");
 
-                // The gossip stones of the entry react to the clicks too
                 foreach (var stone in entry.listGossipStone.Where(s => s.Visible))
                 {
                     if (Reach(session, stone, Center(stone), problems, out var hit))
                         CheckProgression(stone, hit, Center(stone), problems, middle: true);
                 }
 
-                // Left click on the place: next color
                 Color color = entry.LabelPlace.ForeColor;
                 var labelPoint = entry.LabelPlace.PointToScreen(Center(entry.LabelPlace));
                 var labelHit = Input.HitTest(session.Form, labelPoint);
@@ -604,7 +597,6 @@ namespace GSTHD.Tests
                     problems.Add($"{kind} at {panel.Left},{panel.Top}: entry \"{entry.Name}\" added, expected \"{expected}\".");
             }
 
-            // The text box moved under the new entry, still in the window
             if (!session.Form.RectangleToScreen(session.Form.ClientRectangle).IntersectsWith(field.RectangleToScreen(field.ClientRectangle)))
                 problems.Add($"{kind} at {panel.Left},{panel.Top}: the text box left the window after one entry.");
         }

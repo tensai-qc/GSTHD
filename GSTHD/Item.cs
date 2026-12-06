@@ -119,11 +119,11 @@ namespace GSTHD
                         (data.Size.Height / 2) + countPosition.Height - (int)System.Math.Round(15 * scale)),
                 };
 
-                ItemCount.MouseDown += ProgressBehaviour.Mouse_ClickDown; // must add these lines because MouseDown/Up on PictureBox won't fire when hovering above Label
+                // The picture box gets no mouse event over the label. Not the wheel: both would get it
+                ItemCount.MouseDown += ProgressBehaviour.Mouse_ClickDown;
                 ItemCount.MouseDown += DragBehaviour.Mouse_ClickDown;
                 ItemCount.MouseUp += DragBehaviour.Mouse_ClickUp;
                 ItemCount.MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
-                // ItemCount.MouseWheel += ...; // must NOT add this line because both MouseWheels would fire when hovering above both PictureBox and Label
 
                 Controls.Add(ItemCount);
             }

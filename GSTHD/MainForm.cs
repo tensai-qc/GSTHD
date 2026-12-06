@@ -34,10 +34,9 @@ namespace GSTHD
         {
             InitializeComponent();
 
-            // Before the handle exists: Windows computes the client area (without the bar) when creating it
             titleBar = new CustomTitleBar(this);
 
-            // "Gossip Stones Tracker HD v0.9" -> "GSTHD v0.9" when the window is too narrow for the full title
+            // "Gossip Stones Tracker HD v0.9" -> "GSTHD v0.9"
             int version = Text.LastIndexOf(" v", StringComparison.Ordinal);
             titleBar.ShortTitle = "GSTHD" + (version >= 0 ? Text.Substring(version) : "");
             titleBar.MenuClicked += (s, e) =>
@@ -92,18 +91,16 @@ namespace GSTHD
                 var cp = base.CreateParams;
                 cp.Style |= 0x00020000 | 0x00080000;   // WS_MINIMIZEBOX | WS_SYSMENU
 
-                // No WS_MAXIMIZEBOX: the layout sets the window's size, so no maximizing (system menu, double
-                // click on the title bar, Win+Up), consistent with the title bar's disabled Maximize button.
-                // Same bit as WS_TABSTOP, which WinForms sets (MaximizeBox = false does not clear it here).
+                // No WS_MAXIMIZEBOX: the layout sets the size. Same bit as WS_TABSTOP, which WinForms sets
+                // (MaximizeBox = false does not clear it).
                 cp.Style &= ~0x00010000;
                 return cp;
             }
         }
 
-        // WinForms restores a minimized window to its size minus the title bar (Form.RestoreWindowBoundsIfNecessary
-        // converts a size it takes for the client area's, ignoring our non-client bar): the window lost the bar's
-        // height at each restore. Too late in OnResize (the restore's own move ends last): fixed in WM_WINDOWPOSCHANGING,
-        // only for this exact size (a size limited by Windows, larger than the screen, is left alone).
+        // WinForms restores a minimized window to a size computed from its client size, without the non-client bar
+        // (Form.RestoreWindowBoundsIfNecessary). OnResize is too late: the restore's own move ends last.
+        // Only this exact size: a size limited by Windows (larger than the screen) is left alone.
         private void KeepLayoutHeight(ref Message m)
         {
             if (layoutWindowSize.IsEmpty || WindowState != FormWindowState.Normal) return;
@@ -117,12 +114,10 @@ namespace GSTHD
                 Marshal.WriteInt32(m.LParam, cxOffset + 4, layoutWindowSize.Height);
         }
 
-        private Size layoutWindowSize;   // window size set by SetSize for the active layout
+        private Size layoutWindowSize;
 
-        // Minimized, the window is shrunk to a small caption and loses what it showed: restored, it appeared empty
-        // (black, then the background) until the layout was painted again, a flash. Kept hidden from the screen
-        // (cloaked, still painted) from the restore's first move until everything is painted. Whatever restores
-        // the window (taskbar, Alt+Tab, system menu): the restore's moves are the first ones not minimized.
+        // A minimized window loses its contents: restored, it would show empty until repainted. Cloaked (hidden, still
+        // painted) from the restore's first move, whatever restores it, until everything is painted.
         private void HideUntilPainted()
         {
             if (!minimized || IsIconic(Handle)) return;
@@ -131,7 +126,7 @@ namespace GSTHD
             CustomFrame.SetCloaked(this, true);
             BeginInvoke((Action)(() =>
             {
-                // After the restore (and WinForms' own handling of it): paint the window and its controls now
+                // After the restore and WinForms' handling of it
                 RedrawWindow(Handle, IntPtr.Zero, IntPtr.Zero, RDW_INVALIDATE | RDW_UPDATENOW | RDW_ALLCHILDREN | RDW_FRAME);
                 CustomFrame.SetCloaked(this, false);
             }));
@@ -185,7 +180,7 @@ namespace GSTHD
                 ex is FilesNotFoundException ||
                 ex is InvalidLayoutFileException)
             {
-                // do nothing, application will open in an empty no-layout state
+                // opens without a layout
                 ShowErrorMessage(ex);
                 return;
             }
@@ -206,7 +201,7 @@ namespace GSTHD
                 ex is FilesNotFoundException ||
                 ex is InvalidLayoutFileException)
             {
-                // do nothing, stay on previous layout state
+                // keeps the previous layout
                 ShowErrorMessage(ex);
                 return;
             }
@@ -233,7 +228,7 @@ namespace GSTHD
                 ex is FilesNotFoundException ||
                 ex is InvalidLayoutFileException)
             {
-                // do nothing, stay on previous layout state
+                // keeps the previous layout
                 ShowErrorMessage(ex);
                 return;
             }
@@ -258,7 +253,6 @@ namespace GSTHD
                 ListPlacesWithTag.Add(property.Key, property.Value.ToString());
             }
 
-            // Sometimes hints (layout's file or sometimes_hints.json): read with each layout, see Layout.LoadSometimesHints
             return JsonIO.Read<LocalSettings>(LocalSettings.LocalSettingsFileName);
         }
 
@@ -277,10 +271,7 @@ namespace GSTHD
             else throw new FilesNotFoundException(layoutPath, fixedPath);
         }
 
-        /// <summary>
-        /// Loads the layout; missing images are collected (LoadWarnings) and
-        /// shown by ShowLoadWarnings once the layout is displayed. Fatal errors throw.
-        /// </summary>
+        /// <summary>Missing images are collected for ShowLoadWarnings; fatal errors throw.</summary>
         private Layout PreloadLayout(string layoutPath)
         {
             LoadWarnings.Begin();
@@ -310,11 +301,10 @@ namespace GSTHD
         {
             double s = ActiveLayout.ScaleFactor;
 
-            // Layout sizes include the margins of the old native frame: remove them to get the visible part...
+            // Layout sizes include the margins of a native frame, which the window does not have
             int visibleWidth = ActiveLayout.Size.Width - (int)System.Math.Round(LayoutChromeWidth * s);
             int visibleHeight = ActiveLayout.Size.Height - (int)System.Math.Round(LayoutChromeHeight * s);
 
-            // ...and the window has no native frame anymore: its size is the client area plus the title strip.
             layoutWindowSize = new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
             Size = layoutWindowSize;
         }

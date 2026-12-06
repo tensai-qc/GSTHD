@@ -8,27 +8,19 @@ using System.Windows.Forms;
 namespace GSTHD
 {
     /// <summary>
-    /// Title bar drawn by the application, for a borderless window: icon, title, and
-    /// Menu (three dots) / Minimize / Maximize / Close buttons. The window cannot be maximized: the Maximize
-    /// button is drawn disabled, as Windows does for a non-resizable window.
-    /// Dimensions are those of Windows 11 at 96 DPI, scaled to the display DPI (Dpi.Px).
-    ///
-    /// The bar is in the window's non-client area, like a native one: a capture of the client area (OBS's
-    /// window capture) leaves it out. The window passes its messages to HandleMessage, which reserves the
-    /// strip (WM_NCCALCSIZE), paints it (WM_NCPAINT) and handles the mouse over it (WM_NCHITTEST and the
-    /// non-client mouse messages).
+    /// Title bar of the borderless window, drawn in its non-client area so that a capture of the client area
+    /// (OBS) leaves it out. The window passes its messages to HandleMessage.
     /// </summary>
     class CustomTitleBar : IDisposable
     {
-        /// <summary>Height in pixels.</summary>
         public static readonly int BarHeight = Dpi.Px(32);
 
         private static readonly int ButtonWidth = Dpi.Px(46);
         private static readonly int IconSize = Dpi.Px(16);
-        private static readonly int GlyphHalf = Dpi.Px(5);   // half the size of the minimize/maximize/close glyphs
+        private static readonly int GlyphHalf = Dpi.Px(5);
         private static readonly float GlyphPen = Math.Max(1, Dpi.Px(1));
         private const int ButtonCount = 4;
-        private static readonly float DotRadius = 1.5f * (float)Dpi.Scale;   // the menu button's three dots
+        private static readonly float DotRadius = 1.5f * (float)Dpi.Scale;
         private static readonly float DotSpacing = 6f * (float)Dpi.Scale;
 
         // Left to right
@@ -38,7 +30,7 @@ namespace GSTHD
         private const int CloseButton = 3;
 
         private readonly Form form;
-        private IntPtr titleFont;   // GDI font (HFONT): see DrawTitle
+        private IntPtr titleFont;   // HFONT: see DrawTitle
         private Bitmap iconBitmap;
 
         private Color BackColor { get; set; } = SystemColors.Control;
@@ -49,10 +41,9 @@ namespace GSTHD
         private int pressed = -1;
         private bool menuOpen;
 
-        /// <summary>Click on the menu button (three dots).</summary>
         public event EventHandler MenuClicked;
 
-        /// <summary>Create before the window's handle: Windows computes the client area when creating it.</summary>
+        /// <summary>Create before the window's handle: its creation sends WM_NCCALCSIZE.</summary>
         public CustomTitleBar(Form form)
         {
             this.form = form;
@@ -65,7 +56,7 @@ namespace GSTHD
             form.Disposed += (s, e) => Dispose();
         }
 
-        /// <summary>Bottom-left corner of the menu button, on screen (where to open a menu).</summary>
+        /// <summary>In screen coordinates.</summary>
         public Point MenuButtonBottomLeft
         {
             get
@@ -76,7 +67,7 @@ namespace GSTHD
             }
         }
 
-        /// <summary>The menu button stays highlighted while its menu is open, as in Windows 11.</summary>
+        /// <summary>Keeps the menu button highlighted.</summary>
         public bool MenuOpen
         {
             get { return menuOpen; }
@@ -96,7 +87,6 @@ namespace GSTHD
             Redraw();
         }
 
-        // The window is borderless: the bar spans its whole width, from its top-left corner
         private int Width => form.Width;
         private int Height => BarHeight;
 
@@ -114,7 +104,6 @@ namespace GSTHD
             return -1;
         }
 
-        // Shifts each component, clamped to 0..255
         private static Color Shade(Color c, int delta)
         {
             return Color.FromArgb(
@@ -123,7 +112,6 @@ namespace GSTHD
                 Math.Max(0, Math.Min(255, c.B + delta)));
         }
 
-        // Mix of two colors: amount 0 gives a, 1 gives b
         private static Color Blend(Color a, Color b, float amount = 0.5f)
         {
             return Color.FromArgb(
@@ -187,9 +175,8 @@ namespace GSTHD
         private const int TRANSPARENT = 1;
         private const uint DT_LEFT = 0x0, DT_VCENTER = 0x4, DT_SINGLELINE = 0x20, DT_NOPREFIX = 0x800, DT_END_ELLIPSIS = 0x8000;
 
-        // Windows 11 draws captions with Segoe UI Variable; falls back to the system caption font elsewhere.
-        // The size is that of the caption at 96 DPI in whole pixels (9 pt: 12 px), then scaled: the width the
-        // title had when Windows stretched the window.
+        // Segoe UI Variable (Windows 11 captions), else the caption font. Size: the caption's at 96 DPI rounded to
+        // whole pixels, then scaled.
         private static IntPtr CreateTitleFont()
         {
             string face = "Segoe UI Variable Text";
@@ -205,7 +192,7 @@ namespace GSTHD
 
         private const uint DT_CALCRECT = 0x400;
 
-        /// <summary>Shown instead of the window's text when that one does not fit (narrow layouts).</summary>
+        /// <summary>Shown when the window's text does not fit.</summary>
         public string ShortTitle { get; set; }
 
         private static int TextWidth(IntPtr hdc, string text)
@@ -215,9 +202,7 @@ namespace GSTHD
             return rect.Right - rect.Left;
         }
 
-        // Drawn with GDI rather than GDI+ (Graphics.DrawString): GDI fits the stems of the letters to whole
-        // pixels, as for the native caption, where GDI+ spreads them over two half-lit pixels and the text
-        // looks blurry.
+        // GDI rather than GDI+: GDI fits the letters' stems to whole pixels, as native captions do; GDI+ text is blurry.
         private void DrawTitle(Graphics g, Rectangle area, Color color)
         {
             IntPtr hdc = g.GetHdc();
@@ -227,7 +212,6 @@ namespace GSTHD
                 SetBkMode(hdc, TRANSPARENT);
                 SetTextColor(hdc, CustomFrame.ToColorRef(color));
 
-                // Narrow layouts: the short title rather than a cut one
                 string title = form.Text;
                 if (!string.IsNullOrEmpty(ShortTitle) && TextWidth(hdc, title) > area.Width)
                     title = ShortTitle;
@@ -244,7 +228,7 @@ namespace GSTHD
             }
         }
 
-        // Paints the bar into the window's non-client area, through a bitmap so it does not flicker
+        // Through a bitmap: no flicker
         private void Redraw()
         {
             if (!form.IsHandleCreated || Width <= 0) return;
@@ -287,7 +271,6 @@ namespace GSTHD
 
             DrawTitle(g, new Rectangle(x, 0, Math.Max(0, Width - x - ButtonWidth * ButtonCount - Dpi.Px(8)), Height), text);
 
-            // Native caption buttons use pure white (or black) glyphs
             Color glyph = dark ? Color.White : Color.Black;
             if (!windowActive) glyph = Blend(glyph, BackColor);
 
@@ -330,7 +313,6 @@ namespace GSTHD
             switch (index)
             {
                 case MenuButton:
-                    // "More" (…), as in Windows 11 apps: three dots, as light as the line glyphs
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     using (var brush = new SolidBrush(glyphColor))
                     {
@@ -408,8 +390,8 @@ namespace GSTHD
             switch (m.Msg)
             {
                 case WM_NCCALCSIZE:
-                    // lParam: the proposed window rectangle (first field of NCCALCSIZE_PARAMS when wParam is
-                    // TRUE). Borderless window: the client area is that rectangle without the bar.
+                    // Whatever wParam, lParam starts with the proposed window rectangle: the client area is that
+                    // rectangle without the bar.
                     var rect = Marshal.PtrToStructure<RECT>(m.LParam);
                     rect.Top += BarHeight;
                     Marshal.StructureToPtr(rect, m.LParam, false);
@@ -421,8 +403,8 @@ namespace GSTHD
                     return true;
 
                 case WM_WINDOWPOSCHANGED:
-                    // Restored from minimized: the bar still shows what Windows painted on the minimized window
-                    // (its small caption: icon and buttons), WM_NCPAINT came before the window had its size back
+                    // After a restore from minimized, WM_NCPAINT came before the window had its size back: the bar
+                    // still shows the caption Windows drew on the minimized window
                     baseWndProc(ref m);
                     if (form.WindowState != FormWindowState.Minimized)
                         Redraw();
@@ -434,7 +416,7 @@ namespace GSTHD
                     return true;
 
                 case WM_NCACTIVATE:
-                    // Default handling, but lParam -1 keeps Windows from painting its own frame over the bar
+                    // lParam -1: Windows does not paint its own frame over the bar
                     m.LParam = (IntPtr)(-1);
                     baseWndProc(ref m);
                     Redraw();
@@ -457,10 +439,9 @@ namespace GSTHD
                 case WM_NCLBUTTONDOWN:
                 case WM_NCLBUTTONDBLCLK:
                     int button = ButtonOf(m.WParam);
-                    if (button < 0) return false;   // the drag area: Windows moves the window
+                    if (button < 0) return false;   // Windows moves the window
 
-                    // Like a native button: the mouse is captured until released, and the click counts
-                    // only if released over the button where it was pressed
+                    // As native buttons: the click counts only if released over the pressed button
                     if (button != MaximizeButton)
                     {
                         pressed = button;
@@ -472,13 +453,12 @@ namespace GSTHD
                     return true;
 
                 case WM_NCRBUTTONDOWN:
-                    return ButtonOf(m.WParam) >= 0;   // nothing over the buttons
+                    return ButtonOf(m.WParam) >= 0;
 
                 case WM_NCRBUTTONUP:
                     if (m.WParam.ToInt32() == HTCAPTION)
                     {
-                        // Windows only opens the system menu itself over a native caption: ask for it, with
-                        // the message the taskbar sends (Shift + right click), at the cursor
+                        // Windows opens the system menu itself only over a native caption
                         PostMessage(form.Handle, WM_POPUPSYSTEMMENU, IntPtr.Zero, m.LParam);
                         m.Result = IntPtr.Zero;
                         return true;
@@ -497,15 +477,14 @@ namespace GSTHD
                     pressed = -1;
                     hover = -1;
                     form.Capture = false;
-                    // The action first (it may open the menu), then a single repaint: no flash of the plain
-                    // button between the press and the highlight of the open menu
+                    // The action before the repaint: no flash of the plain button before the open menu's highlight
                     if (was == HitButton(ClientToWindow(m.LParam)))
                         Execute(was);
                     Redraw();
                     return true;
 
                 case WM_CAPTURECHANGED:
-                    // Capture taken away (another window, Alt+Tab...): the press is cancelled
+                    // Capture lost (Alt+Tab...): press cancelled
                     if (pressed >= 0)
                     {
                         pressed = -1;
@@ -531,7 +510,6 @@ namespace GSTHD
             }
         }
 
-        // The button of a hit-test code (wParam of the non-client mouse messages), -1 for none
         private static int ButtonOf(IntPtr hitTest)
         {
             switch (hitTest.ToInt32())
@@ -550,14 +528,13 @@ namespace GSTHD
             return new Rectangle(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top);
         }
 
-        // lParam of a non-client message (screen coordinates) to window coordinates
         private Point ScreenToWindow(IntPtr lParam)
         {
             Rectangle window = WindowRect();
             return new Point(LowWord(lParam) - window.Left, HighWord(lParam) - window.Top);
         }
 
-        // lParam of a client message to window coordinates: the client area starts below the bar
+        // The client area starts below the bar
         private static Point ClientToWindow(IntPtr lParam)
         {
             return new Point(LowWord(lParam), HighWord(lParam) + BarHeight);
@@ -566,7 +543,6 @@ namespace GSTHD
         private static int LowWord(IntPtr lParam) => (short)(lParam.ToInt64() & 0xFFFF);
         private static int HighWord(IntPtr lParam) => (short)((lParam.ToInt64() >> 16) & 0xFFFF);
 
-        // Asks for WM_NCMOUSELEAVE, sent once when the mouse leaves the non-client area
         private void TrackNonClientLeave()
         {
             var track = new TRACKMOUSEEVENT
@@ -594,13 +570,12 @@ namespace GSTHD
             }
         }
 
-        // Bitmap of the window icon at 16 px (scaled to the DPI), prepared once: scaled down from its largest
-        // size, then given more contrast and sharpness, because the gray stone turns into a dull blur at that size.
+        // More contrast and sharpness: scaled down to 16 px, the gray stone is a dull blur
         private Bitmap GetIconBitmap()
         {
             if (iconBitmap == null && form.Icon != null)
             {
-                using (var icon = new Icon(form.Icon, 256, 256))   // closest size available: the largest
+                using (var icon = new Icon(form.Icon, 256, 256))   // the largest size available
                 using (var source = icon.ToBitmap())
                 using (var small = ResizeBitmap(source, IconSize))
                     iconBitmap = Sharpen(AdjustContrast(small, 1.3f, 0.05f), 0.5f);
@@ -624,7 +599,6 @@ namespace GSTHD
             return result;
         }
 
-        // Scales colors around mid-gray (contrast), then shifts them (brightness). Alpha is kept.
         private static Bitmap AdjustContrast(Bitmap source, float contrast, float brightness)
         {
             float t = 0.5f * (1 - contrast) + brightness;
@@ -648,8 +622,7 @@ namespace GSTHD
             return result;
         }
 
-        // Pushes each pixel away from the average of its opaque neighbors. Takes ownership of source.
-        // GetPixel is slow, but this runs once on an icon-sized bitmap.
+        // Disposes source
         private static Bitmap Sharpen(Bitmap source, float amount)
         {
             int[] dx = { -1, 1, 0, 0 };

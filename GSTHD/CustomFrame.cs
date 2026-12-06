@@ -5,12 +5,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    /// <summary>
-    /// Borderless window (FormBorderStyle.None) with a title bar drawn by the application (CustomTitleBar).
-    /// Windows no longer draws any frame, so there is no native frame that could reappear
-    /// when the window is reactivated.
-    /// This class asks DWM for rounded corners (Windows 11) and a drop shadow (Windows 10 and 11).
-    /// </summary>
+    /// <summary>DWM decorations of the borderless window: rounded corners (Windows 11) and drop shadow.</summary>
     static class CustomFrame
     {
         [StructLayout(LayoutKind.Sequential)]
@@ -34,18 +29,15 @@ namespace GSTHD
         private const int DWMNCRP_ENABLED = 2;
         private const int DWMWCP_ROUND = 2;
 
-        /// <summary>
-        /// Rounded corners and drop shadow. Call once the window handle is created (and again if it is recreated).
-        /// </summary>
+        /// <summary>Call once the window handle is created (and again if it is recreated).</summary>
         public static void ApplyDecorations(Form form)
         {
             if (!form.IsHandleCreated) return;
 
             try
             {
-                // A frameless window has no non-client rendering, so DWM draws no shadow for it.
-                // Force it on, and extend the frame one pixel into the client area so DWM has a frame
-                // to attach the shadow to. The client area is fully painted, so that pixel stays invisible.
+                // DWM draws no shadow for a frameless window: non-client rendering forced on, and a one-pixel frame
+                // in the client area to attach the shadow to (invisible: the client area is fully painted).
                 int policy = DWMNCRP_ENABLED;
                 DwmSetWindowAttribute(form.Handle, DWMWA_NCRENDERING_POLICY, ref policy, sizeof(int));
 
@@ -62,9 +54,7 @@ namespace GSTHD
 
         private const int DWMWA_CLOAK = 13;   // Windows 8+
 
-        /// <summary>
-        /// A cloaked window is not shown, but is still painted (and keeps its place, its taskbar button...).
-        /// </summary>
+        /// <summary>A cloaked window is not shown, but still painted.</summary>
         public static void SetCloaked(Form form, bool cloaked)
         {
             if (!form.IsHandleCreated) return;
@@ -79,7 +69,7 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Gives the thin border Windows 11 draws around the window the background color, so it does not show.
+        /// Dark mode, and the background color for the thin border Windows 11 draws around the window.
         /// </summary>
         public static void ApplyTheme(Form form, Color background)
         {
