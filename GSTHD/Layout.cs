@@ -23,12 +23,7 @@ namespace GSTHD
         public double UserScale => Math.Max(1, Math.Min(100, Settings.Scale)) / 100.0;
         public double ScaleFactor => UserScale * Dpi.Scale;
 
-        private int Pos(int v) => (int)Math.Round(v * ScaleFactor);
-        private int Dim(int v) => v <= 0 ? v : Math.Max(1, Pos(v));
-        private Size Dim(Size s) => new Size(Dim(s.Width), Dim(s.Height));
-
-        // Points already follow the display DPI
-        private int FontDim(int v) => v <= 0 ? v : Math.Max(1, (int)Math.Round(v * UserScale));
+        private LayoutScale Scaling => new LayoutScale(UserScale, Dpi.Scale);
 
         public Layout(string filePath)
         {
@@ -55,61 +50,6 @@ namespace GSTHD
                 cp.ExStyle |= 0x02000000; // WS_EX_COMPOSITED
                 return cp;
             }
-        }
-
-        private void ScaleObject(GenericLabel o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.FontSize = FontDim(o.FontSize); }
-
-        private void ScaleObject(GenericTextBox o)
-        {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height); o.FontSize = FontDim(o.FontSize);
-        }
-
-        private void ScaleObject(ObjectPoint o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size); }
-
-        private void ScaleObject(ObjectPointSong o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size); }
-
-        private void ScaleObject(ObjectPointGoMode o) { o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size); }
-
-        private void ScaleObject(ObjectPointMedallion o)
-        {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size);
-            if (o.Label?.FontSize != null) o.Label.FontSize = FontDim(o.Label.FontSize.Value);
-        }
-
-        private void ScaleObject(ObjectPointGrid o)
-        {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Size = Dim(o.Size);
-            o.Spacing = new Size(Pos(o.Spacing.Width), Pos(o.Spacing.Height));
-        }
-
-        private void ScaleObject(ObjectPointItem o)
-        {
-            ScaleObject((ObjectPoint)o);
-            o.CountPosition = new Size(Pos(o.CountPosition.Width), Pos(o.CountPosition.Height));
-            o.LabelFontSize = FontDim(o.LabelFontSize);
-        }
-
-        private void ScaleObject(AutoFillTextBox o)
-        {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
-            o.FontSize = FontDim(o.FontSize);
-            o.TextPadding = Dim(o.TextPadding);
-        }
-
-        private void ScaleObject(ObjectPanelWotH o)
-        {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
-            o.TextBoxHeight = Dim(o.TextBoxHeight); o.TextBoxFontSize = FontDim(o.TextBoxFontSize);
-            o.LabelHeight = Dim(o.LabelHeight); o.LabelFontSize = FontDim(o.LabelFontSize);
-            o.GossipStoneSize = Dim(o.GossipStoneSize); o.GossipStoneSpacing = Pos(o.GossipStoneSpacing);
-            o.PathGoalSpacing = Pos(o.PathGoalSpacing);
-        }
-
-        private void ScaleObject(ObjectPanelBarren o)
-        {
-            o.X = Pos(o.X); o.Y = Pos(o.Y); o.Width = Dim(o.Width); o.Height = Dim(o.Height);
-            o.TextBoxWidth = Dim(o.TextBoxWidth); o.TextBoxHeight = Dim(o.TextBoxHeight); o.TextBoxFontSize = FontDim(o.TextBoxFontSize);
-            o.LabelWidth = Dim(o.LabelWidth); o.LabelHeight = Dim(o.LabelHeight); o.LabelFontSize = FontDim(o.LabelFontSize);
         }
 
         protected override void OnPaintBackground(PaintEventArgs e)
@@ -160,7 +100,7 @@ namespace GSTHD
             {
                 throw new InvalidLayoutFileException(FilePath, "invalid size");
             }
-            Size = new Size(Math.Max(144, Dim(Settings.Width)), Math.Max(80, Dim(Settings.Height)));
+            Size = new Size(Math.Max(144, Scaling.Dim(Settings.Width)), Math.Max(80, Scaling.Dim(Settings.Height)));
         }
 
         private Control CreateSometimesHint(AutoFillTextBox obj, SortedSet<string> suggestions)
@@ -220,218 +160,121 @@ namespace GSTHD
             {
                 switch (category.Key)
                 {
-                    case "Sometimes":
-                        break;
-
                     case "Labels":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<GenericLabel>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<GenericLabel>();
-                            ScaleObject(obj);
-
-                            if (obj.Visible)
+                            Controls.Add(new TransparentLabel()
                             {
-                                Controls.Add(new TransparentLabel()
-                                {
-                                    Text = obj.Text,
-                                    Left = obj.X,
-                                    Top = obj.Y,
-                                    Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle),
-                                    ForeColor = Color.FromName(obj.Color),
-                                    BackColor = Color.Transparent,
-                                    AutoSize = true,
-                                });
-                            }
+                                Text = obj.Text,
+                                Left = obj.X,
+                                Top = obj.Y,
+                                Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle),
+                                ForeColor = Color.FromName(obj.Color),
+                                BackColor = Color.Transparent,
+                                AutoSize = true,
+                            });
                         }
                         break;
 
                     case "TextBoxes":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<GenericTextBox>();
-                            ScaleObject(obj);
-
-                            if (obj.Visible)
+                            Controls.Add(new TextBox()
                             {
-                                Controls.Add(new TextBox()
-                                {
-                                    BackColor = obj.BackColor,
-                                    Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle),
-                                    ForeColor = obj.FontColor,
-                                    Size = new Size(obj.Width, obj.Height),
-                                    Location = new Point(obj.X, obj.Y),
-                                });
-                            }
+                                BackColor = obj.BackColor,
+                                Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle),
+                                ForeColor = obj.FontColor,
+                                Size = new Size(obj.Width, obj.Height),
+                                Location = new Point(obj.X, obj.Y),
+                            });
                         }
                         break;
 
                     case "Items":
                     case "CollectedItems":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<ObjectPointItem>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointItem>();
                             obj.IsCounter = category.Key == "CollectedItems" || obj.DeclaresCounter;
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(new Item(obj, activeSettings, ScaleFactor));
+                            Controls.Add(new Item(obj, activeSettings, ScaleFactor));
                         }
                         break;
 
                     case "Songs":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<ObjectPointSong>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointSong>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                            {
-                                var song = new Song(obj, activeSettings, ScaleFactor);
-                                Controls.Add(song);
-                                ListUpdatables.Add(song);
-                            }
+                            var song = new Song(obj, activeSettings, ScaleFactor);
+                            Controls.Add(song);
+                            ListUpdatables.Add(song);
                         }
                         break;
 
                     case "DoubleItems":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPoint>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(new DoubleItem(obj));
-                        }
+                        foreach (var obj in Elements<ObjectPoint>(category, activeSettings))
+                            Controls.Add(new DoubleItem(obj));
                         break;
 
                     case "Medallions":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<ObjectPointMedallion>(category, activeSettings,
+                            o => o.Label = MedallionLabel.WithDefaults(o.Label, activeSettings.DefaultDungeonNames)))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointMedallion>();
-                            obj.Label = MedallionLabel.WithDefaults(obj.Label, activeSettings.DefaultDungeonNames);
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                            {
-                                var medallion = new Medallion(obj, activeSettings);
-                                Controls.Add(medallion);
-                                Controls.Add(medallion.SelectedDungeon);
-                                ListUpdatables.Add(medallion);
-                                medallion.SetSelectedDungeonLocation();
-                                medallion.SelectedDungeon.BringToFront();
-                            }
+                            var medallion = new Medallion(obj, activeSettings);
+                            Controls.Add(medallion);
+                            Controls.Add(medallion.SelectedDungeon);
+                            ListUpdatables.Add(medallion);
+                            medallion.SetSelectedDungeonLocation();
+                            medallion.SelectedDungeon.BringToFront();
                         }
                         break;
 
                     case "GuaranteedHints":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPoint>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(new GuaranteedHint(obj));
-                        }
+                        foreach (var obj in Elements<ObjectPoint>(category, activeSettings))
+                            Controls.Add(new GuaranteedHint(obj));
                         break;
 
                     case "GossipStones":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPoint>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(new GossipStone(obj, activeSettings, false, Color.Transparent));
-                        }
+                        foreach (var obj in Elements<ObjectPoint>(category, activeSettings))
+                            Controls.Add(new GossipStone(obj, activeSettings, false, Color.Transparent));
                         break;
 
                     case "GossipStoneGrids":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<ObjectPointGrid>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointGrid>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                            {
-                                for (int j = 0; j < obj.Rows; j++)
-                                {
-                                    for (int i = 0; i < obj.Columns; i++)
-                                    {
-                                        var gs = new ObjectPoint()
-                                        {
-                                            Id = obj.Id,
-                                            Name = obj.Name,
-                                            X = obj.X + i * (obj.Size.Width + obj.Spacing.Width),
-                                            Y = obj.Y + j * (obj.Size.Height + obj.Spacing.Height),
-                                            Size = obj.Size,
-                                            ImageCollection = obj.ImageCollection,
-                                            TinyImageCollection = obj.TinyImageCollection,
-                                            Visible = obj.Visible,
-                                        };
-                                        Controls.Add(new GossipStone(gs, activeSettings, false, Color.Transparent));
-                                    }
-                                }
-                            }
+                            foreach (var cell in obj.Cells())
+                                Controls.Add(new GossipStone(cell, activeSettings, false, Color.Transparent));
                         }
                         break;
 
                     case "SometimesHints":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<AutoFillTextBox>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(CreateSometimesHint(obj, listSometimesHintsSuggestions));
-                        }
+                        foreach (var obj in Elements<AutoFillTextBox>(category, activeSettings))
+                            Controls.Add(CreateSometimesHint(obj, listSometimesHintsSuggestions));
                         break;
 
                     case "Chronometers":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<AutoFillTextBox>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                                Controls.Add(new Chronometer(obj).ChronoLabel);
-                        }
+                        foreach (var obj in Elements<AutoFillTextBox>(category, activeSettings))
+                            Controls.Add(new Chronometer(obj).ChronoLabel);
                         break;
 
                     case "PanelWoth":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<ObjectPanelWotH>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPanelWotH>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                            {
-                                var panel = new PanelWothBarren(obj, activeSettings, ScaleFactor);
-                                panel.PanelWoth(listPlacesWithTag, obj);
-                                Controls.Add(panel);
-                                Controls.Add(panel.textBoxCustom.SuggestionContainer);
-                                ListUpdatables.Add(panel);
-                                panel.SetSuggestionContainer();
-                            }
+                            var panel = new PanelWothBarren(obj, activeSettings, ScaleFactor);
+                            panel.PanelWoth(listPlacesWithTag, obj);
+                            AddPanel(panel);
                         }
                         break;
 
                     case "PanelBarren":
-                        foreach (var element in category.Value)
+                        foreach (var obj in Elements<ObjectPanelBarren>(category, activeSettings))
                         {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPanelBarren>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                            {
-                                var panel = new PanelWothBarren(obj, activeSettings, ScaleFactor);
-                                panel.PanelBarren(listPlacesWithTag, obj);
-                                Controls.Add(panel);
-                                Controls.Add(panel.textBoxCustom.SuggestionContainer);
-                                ListUpdatables.Add(panel);
-                                panel.SetSuggestionContainer();
-                            }
+                            var panel = new PanelWothBarren(obj, activeSettings, ScaleFactor);
+                            panel.PanelBarren(listPlacesWithTag, obj);
+                            AddPanel(panel);
                         }
                         break;
 
                     case "GoMode":
-                        foreach (var element in category.Value)
-                        {
-                            var obj = activeSettings.WithDefaults(category.Key, (JObject)element).ToObject<ObjectPointGoMode>();
-                            ScaleObject(obj);
-                            if (obj.Visible)
-                            {
-                                goMode = new GoMode(obj, ScaleFactor);
-                            }
-                        }
+                        foreach (var obj in Elements<ObjectPointGoMode>(category, activeSettings))
+                            goMode = new GoMode(obj, ScaleFactor);
                         break;
                 }
             }
@@ -445,227 +288,28 @@ namespace GSTHD
             }
         }
 
-    }
-
-    public class GenericLabel
-    {
-        public string Text { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public int FontSize { get; set; }
-        public string FontName { get; set; }
-        public FontStyle FontStyle { get; set; }
-        public string Color { get; set; }
-        public bool Visible { get; set; }
-    }
-
-    public class GenericTextBox
-    {
-        public int X { get; set; }
-        public int Y { get; set; }
-        public bool Visible { get; set; }
-        public Color BackColor { get; set; }
-        public int FontSize { get; set; }
-        public string FontName { get; set; }
-        public FontStyle FontStyle { get; set; }
-        public Color FontColor { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
-    }
-
-    public class ObjectPoint
-    {
-        public string Id { get; set; }
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public Size Size { get; set; }
-        public bool Visible { get; set; }
-        public string[] ImageCollection { get; set; }
-        public string[] TinyImageCollection { get; set; }
-    }
-
-    public class ObjectPointSong
-    {
-        public string Id { get; set; }
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public Size Size { get; set; }
-        public bool Visible { get; set; }
-        public string DragAndDropImageName { get; set; }
-        public string[] ImageCollection { get; set; }
-        public string[] TinyImageCollection { get; set; }
-    }
-
-    public class MedallionLabel
-    {
-        public string[] TextCollection { get; set; }
-        public int? DefaultValue { get; set; }
-        public bool? Wraparound { get; set; }
-        public int? FontSize { get; set; }
-        public string FontName { get; set; }
-        public FontStyle? FontStyle { get; set; }
-
-        public static MedallionLabel WithDefaults(MedallionLabel label, MedallionLabel defaults)
+        // complete: values to fill in before scaling (defaults that must be scaled too)
+        private IEnumerable<T> Elements<T>(KeyValuePair<string, JToken> category, Settings settings, Action<T> complete = null)
+            where T : LayoutElement
         {
-            label = label ?? new MedallionLabel();
-            defaults = defaults ?? new MedallionLabel();
-            return new MedallionLabel
+            var scale = Scaling;
+            foreach (var element in category.Value)
             {
-                TextCollection = label.TextCollection ?? defaults.TextCollection,
-                DefaultValue = label.DefaultValue ?? defaults.DefaultValue,
-                FontSize = label.FontSize ?? defaults.FontSize,
-                FontName = label.FontName ?? defaults.FontName,
-                FontStyle = label.FontStyle ?? defaults.FontStyle,
-            };
+                var obj = settings.WithDefaults(category.Key, (JObject)element).ToObject<T>();
+                complete?.Invoke(obj);
+                obj.Scale(scale);
+                if (obj.Visible)
+                    yield return obj;
+            }
         }
-    }
 
-    public class ObjectPointMedallion
-    {
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public Size Size { get; set; }
-        public bool Visible { get; set; }
-        public string[] ImageCollection { get; set; }
-        public MedallionLabel Label { get; set; }
-    }
-
-    public class ObjectPointGrid
-    {
-        public string Id { get; set; }
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public int Columns { get; set; }
-        public int Rows { get; set; }
-        public Size Size { get; set; }
-        public Size Spacing { get; set; }
-        public bool Visible { get; set; }
-        public string[] ImageCollection { get; set; }
-        public string[] TinyImageCollection { get; set; }
-    }
-
-    public class AutoFillTextBox
-    {
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public bool Visible { get; set; }
-        public Color BackColor { get; set; }
-        public int FontSize { get; set; }
-        public string FontName { get; set; }
-        public FontStyle FontStyle { get; set; }
-        public Color FontColor { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
-        public Color BorderColor { get; set; }
-        public int TextPadding { get; set; }
-    }
-
-    public class ObjectPanelWotH
-    {
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public bool Visible { get; set; }
-        public Color BackColor { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
-        public int NbMaxRows { get; set; }
-        public bool IsScrollable { get; set; }
-
-        public string TextBoxName { get; set; }
-        public Color TextBoxBackColor { get; set; }
-        public string TextBoxFontName { get; set; }
-        public int TextBoxFontSize { get; set; }
-        public FontStyle TextBoxFontStyle { get; set; }
-        public int TextBoxHeight { get; set; }
-        public string TextBoxText { get; set; }
-
-        public Color LabelColor { get; set; }
-        public Color LabelBackColor { get; set; }
-        public string LabelFontName { get; set; }
-        public int LabelFontSize { get; set; }
-        public FontStyle LabelFontStyle { get; set; }
-        public int LabelHeight { get; set; }
-
-        public Size GossipStoneSize { get; set; }
-        public int? GossipStoneCount { get; set; }
-        public string[] GossipStoneImageCollection { get; set; }
-        public int GossipStoneSpacing { get; set; }
-
-        public int? PathGoalCount { get; set; }
-        public string[] PathGoalImageCollection { get; set; }
-        public int PathGoalSpacing { get; set; }
-        public string[] WothColors { get; set; }
-        public Color GoalBackColor { get; set; }
-    }
-
-    public class ObjectPanelBarren
-    {
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public bool Visible { get; set; }
-        public Color BackColor { get; set; }
-        public int Width { get; set; }
-        public int Height { get; set; }
-        public int NbMaxRows { get; set; }
-        public bool IsScrollable { get; set; }
-
-        public string TextBoxName { get; set; }
-        public Color TextBoxBackColor { get; set; }
-        public string TextBoxFontName { get; set; }
-        public int TextBoxFontSize { get; set; }
-        public FontStyle TextBoxFontStyle { get; set; }
-        public int TextBoxWidth { get; set; }
-        public int TextBoxHeight { get; set; }
-        public string TextBoxText { get; set; }
-
-        public Color LabelColor { get; set; }
-        public Color LabelBackColor { get; set; }
-        public string LabelFontName { get; set; }
-        public int LabelFontSize { get; set; }
-        public FontStyle LabelFontStyle { get; set; }
-        public int LabelWidth { get; set; }
-        public int LabelHeight { get; set; }
-    }
-
-    public class ObjectPointGoMode
-    {
-        public string Name { get; set; }
-        public int X { get; set; }
-        public int Y { get; set; }
-        public Size Size { get; set; }
-        public bool Visible { get; set; }
-        public string[] ImageCollection { get; set; }
-        public string BackgroundImage { get; set; }
-        public float BackgroundImageIntensity { get; set; }
-    }
-
-    public class ObjectPointItem : ObjectPoint
-    {
-        public Size CountPosition { get; set; }
-        public int? CountMin { get; set; }
-        public int? CountMax { get; set; }
-        public int? DefaultValue { get; set; }
-        public int? Step { get; set; }
-        public int[] Steps { get; set; }
-        public bool HideMin { get; set; }
-        public string LabelFontName { get; set; }
-        public int LabelFontSize { get; set; }
-        public FontStyle LabelFontStyle { get; set; }
-        public Color LabelColor { get; set; }
-        public Color CountMaxLabelColor { get; set; }
-
-        [JsonIgnore] public bool IsCounter { get; set; }
-
-        [JsonIgnore]
-        public bool DeclaresCounter =>
-            CountMin.HasValue || CountMax.HasValue || DefaultValue.HasValue || Step.HasValue || Steps != null;
+        private void AddPanel(PanelWothBarren panel)
+        {
+            Controls.Add(panel);
+            Controls.Add(panel.textBoxCustom.SuggestionContainer);
+            ListUpdatables.Add(panel);
+            panel.SetSuggestionContainer();
+        }
     }
 
     public class LayoutSettings

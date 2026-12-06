@@ -117,6 +117,7 @@
     <Compile Include="DragDropContent.cs" />
     <Compile Include="DraggableAutocheckElementBehaviour.cs" />
     <Compile Include="DraggableElementBehaviour.cs" />
+    <Compile Include="LayoutElements.cs" />
     <Compile Include="LabelExtended.cs">
       <SubType>Component</SubType>
     </Compile>

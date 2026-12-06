@@ -1,0 +1,280 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Drawing;
+using Newtonsoft.Json;
+
+namespace GSTHD
+{
+    public class LayoutScale
+    {
+        private readonly double userScale;
+        private readonly double factor;
+
+        public LayoutScale(double userScale, double displayScale)
+        {
+            this.userScale = userScale;
+            factor = userScale * displayScale;
+        }
+
+        public int Pos(int v) => (int)Math.Round(v * factor);
+        public Size Pos(Size s) => new Size(Pos(s.Width), Pos(s.Height));
+        public int Dim(int v) => v <= 0 ? v : Math.Max(1, Pos(v));
+        public Size Dim(Size s) => new Size(Dim(s.Width), Dim(s.Height));
+
+        // Points already follow the display DPI
+        public int FontDim(int v) => v <= 0 ? v : Math.Max(1, (int)Math.Round(v * userScale));
+    }
+
+    public abstract class LayoutElement
+    {
+        public string Name { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
+        public bool Visible { get; set; }
+
+        public virtual void Scale(LayoutScale s)
+        {
+            X = s.Pos(X);
+            Y = s.Pos(Y);
+        }
+    }
+
+    public class GenericLabel : LayoutElement
+    {
+        public string Text { get; set; }
+        public int FontSize { get; set; }
+        public string FontName { get; set; }
+        public FontStyle FontStyle { get; set; }
+        public string Color { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            FontSize = s.FontDim(FontSize);
+        }
+    }
+
+    public class GenericTextBox : LayoutElement
+    {
+        public Color BackColor { get; set; }
+        public int FontSize { get; set; }
+        public string FontName { get; set; }
+        public FontStyle FontStyle { get; set; }
+        public Color FontColor { get; set; }
+        public int Width { get; set; }
+        public int Height { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            Width = s.Dim(Width);
+            Height = s.Dim(Height);
+            FontSize = s.FontDim(FontSize);
+        }
+    }
+
+    public class AutoFillTextBox : GenericTextBox
+    {
+        public Color BorderColor { get; set; }
+        public int TextPadding { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            TextPadding = s.Dim(TextPadding);
+        }
+    }
+
+    public class ObjectPoint : LayoutElement
+    {
+        public string Id { get; set; }
+        public Size Size { get; set; }
+        public string[] ImageCollection { get; set; }
+        public string[] TinyImageCollection { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            Size = s.Dim(Size);
+        }
+    }
+
+    public class ObjectPointItem : ObjectPoint
+    {
+        public Size CountPosition { get; set; }
+        public int? CountMin { get; set; }
+        public int? CountMax { get; set; }
+        public int? DefaultValue { get; set; }
+        public int? Step { get; set; }
+        public int[] Steps { get; set; }
+        public bool HideMin { get; set; }
+        public string LabelFontName { get; set; }
+        public int LabelFontSize { get; set; }
+        public FontStyle LabelFontStyle { get; set; }
+        public Color LabelColor { get; set; }
+        public Color CountMaxLabelColor { get; set; }
+
+        [JsonIgnore] public bool IsCounter { get; set; }
+
+        [JsonIgnore]
+        public bool DeclaresCounter =>
+            CountMin.HasValue || CountMax.HasValue || DefaultValue.HasValue || Step.HasValue || Steps != null;
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            CountPosition = s.Pos(CountPosition);
+            LabelFontSize = s.FontDim(LabelFontSize);
+        }
+    }
+
+    public class ObjectPointSong : ObjectPoint
+    {
+        public string DragAndDropImageName { get; set; }
+    }
+
+    public class ObjectPointMedallion : ObjectPoint
+    {
+        public MedallionLabel Label { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            if (Label?.FontSize != null) Label.FontSize = s.FontDim(Label.FontSize.Value);
+        }
+    }
+
+    public class MedallionLabel
+    {
+        public string[] TextCollection { get; set; }
+        public int? DefaultValue { get; set; }
+        public bool? Wraparound { get; set; }
+        public int? FontSize { get; set; }
+        public string FontName { get; set; }
+        public FontStyle? FontStyle { get; set; }
+
+        public static MedallionLabel WithDefaults(MedallionLabel label, MedallionLabel defaults)
+        {
+            label = label ?? new MedallionLabel();
+            defaults = defaults ?? new MedallionLabel();
+            return new MedallionLabel
+            {
+                TextCollection = label.TextCollection ?? defaults.TextCollection,
+                DefaultValue = label.DefaultValue ?? defaults.DefaultValue,
+                FontSize = label.FontSize ?? defaults.FontSize,
+                FontName = label.FontName ?? defaults.FontName,
+                FontStyle = label.FontStyle ?? defaults.FontStyle,
+            };
+        }
+    }
+
+    public class ObjectPointGrid : ObjectPoint
+    {
+        public int Columns { get; set; }
+        public int Rows { get; set; }
+        public Size Spacing { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            Spacing = s.Pos(Spacing);
+        }
+
+        public IEnumerable<ObjectPoint> Cells()
+        {
+            for (int row = 0; row < Rows; row++)
+            {
+                for (int column = 0; column < Columns; column++)
+                {
+                    yield return new ObjectPoint
+                    {
+                        Id = Id,
+                        Name = Name,
+                        X = X + column * (Size.Width + Spacing.Width),
+                        Y = Y + row * (Size.Height + Spacing.Height),
+                        Size = Size,
+                        ImageCollection = ImageCollection,
+                        TinyImageCollection = TinyImageCollection,
+                        Visible = Visible,
+                    };
+                }
+            }
+        }
+    }
+
+    public class ObjectPointGoMode : ObjectPoint
+    {
+        public string BackgroundImage { get; set; }
+        public float BackgroundImageIntensity { get; set; }
+    }
+
+    public abstract class ObjectPanel : LayoutElement
+    {
+        public Color BackColor { get; set; }
+        public int Width { get; set; }
+        public int Height { get; set; }
+        public int NbMaxRows { get; set; }
+        public bool IsScrollable { get; set; }
+
+        public string TextBoxName { get; set; }
+        public Color TextBoxBackColor { get; set; }
+        public string TextBoxFontName { get; set; }
+        public int TextBoxFontSize { get; set; }
+        public FontStyle TextBoxFontStyle { get; set; }
+        public int TextBoxHeight { get; set; }
+        public string TextBoxText { get; set; }
+
+        public Color LabelColor { get; set; }
+        public Color LabelBackColor { get; set; }
+        public string LabelFontName { get; set; }
+        public int LabelFontSize { get; set; }
+        public FontStyle LabelFontStyle { get; set; }
+        public int LabelHeight { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            Width = s.Dim(Width);
+            Height = s.Dim(Height);
+            TextBoxHeight = s.Dim(TextBoxHeight);
+            TextBoxFontSize = s.FontDim(TextBoxFontSize);
+            LabelHeight = s.Dim(LabelHeight);
+            LabelFontSize = s.FontDim(LabelFontSize);
+        }
+    }
+
+    public class ObjectPanelWotH : ObjectPanel
+    {
+        public Size GossipStoneSize { get; set; }
+        public int? GossipStoneCount { get; set; }
+        public string[] GossipStoneImageCollection { get; set; }
+        public int GossipStoneSpacing { get; set; }
+
+        public int? PathGoalCount { get; set; }
+        public string[] PathGoalImageCollection { get; set; }
+        public int PathGoalSpacing { get; set; }
+        public string[] WothColors { get; set; }
+        public Color GoalBackColor { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            GossipStoneSize = s.Dim(GossipStoneSize);
+            GossipStoneSpacing = s.Pos(GossipStoneSpacing);
+            PathGoalSpacing = s.Pos(PathGoalSpacing);
+        }
+    }
+
+    public class ObjectPanelBarren : ObjectPanel
+    {
+        public int TextBoxWidth { get; set; }
+        public int LabelWidth { get; set; }
+
+        public override void Scale(LayoutScale s)
+        {
+            base.Scale(s);
+            TextBoxWidth = s.Dim(TextBoxWidth);
+            LabelWidth = s.Dim(LabelWidth);
+        }
+    }
+}
