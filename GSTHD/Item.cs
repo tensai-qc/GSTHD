@@ -5,10 +5,10 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    public class Item : TransparentPictureBox, IProgressibleElement<int>, IDraggableAutocheckElement<int>
+    public class Item : TransparentPictureBox, IProgressibleElement, IDraggableAutocheckElement<int>
     {
         private readonly Settings Settings;
-        private readonly ProgressibleElementBehaviour<int> ProgressBehaviour;
+        private readonly ProgressibleElementBehaviour ProgressBehaviour;
         private readonly DraggableAutocheckElementBehaviour<int> DragBehaviour;
 
         private readonly string[] ImageNames;
@@ -77,17 +77,14 @@ namespace GSTHD
                 Size = data.Size;
             }
 
-            ProgressBehaviour = new ProgressibleElementBehaviour<int>(this, Settings);
+            ProgressBehaviour = new ProgressibleElementBehaviour(this);
             DragBehaviour = new DraggableAutocheckElementBehaviour<int>(this, Settings);
 
             Location = new Point(data.X, data.Y);
             TabStop = false;
             AllowDrop = false;
 
-            MouseUp += DragBehaviour.Mouse_ClickUp;
-            MouseDown += ProgressBehaviour.Mouse_ClickDown;
-            MouseDown += DragBehaviour.Mouse_ClickDown;
-            MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
+            DragBehaviour.Attach(this, ProgressBehaviour);
             MouseWheel += Mouse_Wheel;
 
             if (data.IsCounter)
@@ -120,10 +117,7 @@ namespace GSTHD
                 };
 
                 // The picture box gets no mouse event over the label. Not the wheel: both would get it
-                ItemCount.MouseDown += ProgressBehaviour.Mouse_ClickDown;
-                ItemCount.MouseDown += DragBehaviour.Mouse_ClickDown;
-                ItemCount.MouseUp += DragBehaviour.Mouse_ClickUp;
-                ItemCount.MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
+                DragBehaviour.Attach(ItemCount, ProgressBehaviour);
 
                 Controls.Add(ItemCount);
             }
@@ -131,7 +125,7 @@ namespace GSTHD
 
         private void Mouse_Wheel(object sender, MouseEventArgs e)
         {
-            ProgressBehaviour.HandleMouseWheel(sender, e);
+            HandleMouseWheel(sender, e);
             DragBehaviour.HandleMouseWheel(sender, e);
         }
 

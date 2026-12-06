@@ -12,10 +12,10 @@ namespace GSTHD
         public int HeldIndex;
     }
 
-    public class GossipStone : TransparentPictureBox, IProgressibleElement<GossipStoneState>, IDraggableElement<GossipStoneState>
+    public class GossipStone : TransparentPictureBox, IProgressibleElement, IDraggableElement<GossipStoneState>
     {
         private readonly Settings Settings;
-        private readonly ProgressibleElementBehaviour<GossipStoneState> ProgressBehaviour;
+        private readonly ProgressibleElementBehaviour ProgressBehaviour;
         private readonly DraggableElementBehaviour<GossipStoneState> DragBehaviour;
 
         private string[] ImageNames;
@@ -52,7 +52,7 @@ namespace GSTHD
                 this.Size = GossipStoneSize;
             }
 
-            ProgressBehaviour = new ProgressibleElementBehaviour<GossipStoneState>(this, Settings);
+            ProgressBehaviour = new ProgressibleElementBehaviour(this);
             DragBehaviour = new DraggableElementBehaviour<GossipStoneState>(this, Settings);
 
             this.BackColor = backColor;
@@ -115,7 +115,7 @@ namespace GSTHD
 
         private void Mouse_Wheel(object sender, MouseEventArgs e)
         {
-            ProgressBehaviour.HandleMouseWheel(sender, e);
+            HandleMouseWheel(sender, e);
             DragBehaviour.HandleMouseWheel(sender, e);
 
             if (e is HandledMouseEventArgs handled)

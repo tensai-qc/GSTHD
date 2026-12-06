@@ -3,10 +3,10 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    public class Medallion : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement<int>, IDraggableAutocheckElement<int>
+    public class Medallion : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableAutocheckElement<int>
     {
         private readonly Settings Settings;
-        private readonly ProgressibleElementBehaviour<int> ProgressBehaviour;
+        private readonly ProgressibleElementBehaviour ProgressBehaviour;
         private readonly DraggableAutocheckElementBehaviour<int> DragBehaviour;
 
         private string[] ImageNames;
@@ -41,16 +41,13 @@ namespace GSTHD
                 Size = data.Size;
             }
 
-            ProgressBehaviour = new ProgressibleElementBehaviour<int>(this, Settings);
+            ProgressBehaviour = new ProgressibleElementBehaviour(this);
             DragBehaviour = new DraggableAutocheckElementBehaviour<int>(this, Settings);
 
             Location = new Point(data.X, data.Y);
             TabStop = false;
             AllowDrop = false;
-            MouseUp += DragBehaviour.Mouse_ClickUp;
-            MouseDown += ProgressBehaviour.Mouse_ClickDown;
-            MouseDown += DragBehaviour.Mouse_ClickDown;
-            MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
+            DragBehaviour.Attach(this, ProgressBehaviour);
 
             SelectedDungeon = new TransparentLabel
             {
@@ -64,10 +61,7 @@ namespace GSTHD
 
             SelectedDungeon.Location = new Point(Location.X + Size.Width / 2, (int)(Location.Y + Size.Height * 0.75));
 
-            SelectedDungeon.MouseUp += DragBehaviour.Mouse_ClickUp;
-            SelectedDungeon.MouseDown += ProgressBehaviour.Mouse_ClickDown;
-            SelectedDungeon.MouseDown += DragBehaviour.Mouse_ClickDown;
-            SelectedDungeon.MouseMove += DragBehaviour.Mouse_Move_WithAutocheck;
+            DragBehaviour.Attach(SelectedDungeon, ProgressBehaviour);
 
             UpdateFromSettings();
         }

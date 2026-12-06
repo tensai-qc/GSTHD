@@ -22,6 +22,14 @@ namespace GSTHD
             Element = element;
         }
 
+        public void Attach(Control control, ProgressibleElementBehaviour progress)
+        {
+            control.MouseUp += Mouse_ClickUp;
+            control.MouseDown += progress.Mouse_ClickDown;
+            control.MouseDown += Mouse_ClickDown;
+            control.MouseMove += Mouse_Move_WithAutocheck;
+        }
+
         public void Mouse_Move_WithAutocheck(object sender, MouseEventArgs e)
         {
             if (CanDragDrop && DragOverThreshold())

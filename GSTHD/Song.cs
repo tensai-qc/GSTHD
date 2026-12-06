@@ -10,10 +10,10 @@ namespace GSTHD
         public int ImageIndex;
     }
 
-    public class SongMarker : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement<SongMarkerState>, IDraggableElement<SongMarkerState>
+    public class SongMarker : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableElement<SongMarkerState>
     {
         private readonly Settings Settings;
-        private readonly ProgressibleElementBehaviour<SongMarkerState> ProgressBehaviour;
+        private readonly ProgressibleElementBehaviour ProgressBehaviour;
         private readonly DraggableElementBehaviour<SongMarkerState> DragBehaviour;
 
         private readonly string[] ImageNames;
@@ -29,7 +29,7 @@ namespace GSTHD
         {
             Song = song;
             Settings = settings;
-            ProgressBehaviour = new ProgressibleElementBehaviour<SongMarkerState>(this, settings);
+            ProgressBehaviour = new ProgressibleElementBehaviour(this);
             DragBehaviour = new DraggableElementBehaviour<SongMarkerState>(this, settings);
 
             if (imageCollection == null)
@@ -123,12 +123,8 @@ namespace GSTHD
 
         public void Mouse_MiddleClickDown(object sender, MouseEventArgs e)
         {
-            switch (e.Button)
-            {
-                case MouseButtons.Middle:
-                    ProgressBehaviour.Mouse_MiddleClickDown(sender, e);
-                    break;
-            }
+            if (e.Button == MouseButtons.Middle)
+                ResetState();
         }
 
         private void Mouse_DragEnter(object sender, DragEventArgs e)
@@ -143,11 +139,6 @@ namespace GSTHD
                 DragBehaviour.Mouse_Move(sender, e);
             }
         }
-        public void HandleMouseWheel(object sender, MouseEventArgs e)
-        {
-            return;
-        }
-
         public void Mouse_DragDrop(object sender, DragEventArgs e)
         {
             ImageIndex = 0;
@@ -218,10 +209,10 @@ namespace GSTHD
         public void CancelChanges() { }
     }
 
-    public class Song : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement<int>, IDraggableAutocheckElement<int>
+    public class Song : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableAutocheckElement<int>
     {
         private readonly Settings Settings;
-        private readonly ProgressibleElementBehaviour<int> ProgressBehaviour;
+        private readonly ProgressibleElementBehaviour ProgressBehaviour;
         private readonly DraggableAutocheckElementBehaviour<int> DragBehaviour;
 
         private readonly string DragPictureName;
@@ -237,7 +228,7 @@ namespace GSTHD
         public Song(ObjectPointSong data, Settings settings, double scale = 1.0)
         {
             Settings = settings;
-            ProgressBehaviour = new ProgressibleElementBehaviour<int>(this, settings);
+            ProgressBehaviour = new ProgressibleElementBehaviour(this);
             DragBehaviour = new DraggableAutocheckElementBehaviour<int>(this, settings);
 
             if (data.ImageCollection != null)
@@ -363,11 +354,6 @@ namespace GSTHD
         private void Mouse_DragEnter(object sender, DragEventArgs e)
         {
             e.Effect = e.AllowedEffect;
-        }
-
-        public void HandleMouseWheel(object sender, MouseEventArgs e)
-        {
-            return;
         }
 
         public int GetState()

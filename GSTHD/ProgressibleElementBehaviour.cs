@@ -1,25 +1,21 @@
-﻿using System;
-using System.Windows.Forms;
+﻿using System.Windows.Forms;
 
 namespace GSTHD
 {
-    public interface IProgressibleElement<T>
+    public interface IProgressibleElement
     {
         void IncrementState();
         void DecrementState();
         void ResetState();
-        void HandleMouseWheel(object sender, MouseEventArgs e);
     }
 
-    public class ProgressibleElementBehaviour<T>
+    public class ProgressibleElementBehaviour
     {
-        protected IProgressibleElement<T> Element;
-        protected Settings Settings;
+        private readonly IProgressibleElement Element;
 
-        public ProgressibleElementBehaviour(IProgressibleElement<T> element, Settings settings)
+        public ProgressibleElementBehaviour(IProgressibleElement element)
         {
             Element = element;
-            Settings = settings;
         }
 
         public void Mouse_ClickDown(object sender, MouseEventArgs e)
@@ -27,35 +23,15 @@ namespace GSTHD
             switch (e.Button)
             {
                 case MouseButtons.Left:
-                    Mouse_LeftClickDown(sender, e);
+                    Element.IncrementState();
                     break;
                 case MouseButtons.Middle:
-                    Mouse_MiddleClickDown(sender, e);
+                    Element.ResetState();
                     break;
                 case MouseButtons.Right:
-                    Mouse_RightClickDown(sender, e);
+                    Element.DecrementState();
                     break;
             }
-        }
-
-        public void Mouse_LeftClickDown(object sender, MouseEventArgs e)
-        {
-            Element.IncrementState();
-        }
-
-        public void Mouse_MiddleClickDown(object sender, MouseEventArgs e)
-        {
-            Element.ResetState();
-        }
-
-        public void Mouse_RightClickDown(object sender, MouseEventArgs e)
-        {
-            Element.DecrementState();
-        }
-
-        public void HandleMouseWheel(object sender, MouseEventArgs e)
-        {
-            Element.HandleMouseWheel(sender, e);
         }
     }
 }
