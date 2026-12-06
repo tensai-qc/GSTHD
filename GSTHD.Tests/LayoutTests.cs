@@ -131,21 +131,21 @@ namespace GSTHD.Tests
 
         static void CheckPlaceNames(PanelWothBarren panel, List<string> problems)
         {
-            bool woth = IsWotH(panel);
+            bool woth = panel is WothPanel;
             string kind = (woth ? "WotH" : "Barren") + $" panel at {panel.Left},{panel.Top}";
             var field = panel.textBoxCustom.TextBoxField;
-            int maxRows = (int)typeof(PanelWothBarren).GetField("NbMaxRows", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(panel);
+            int maxRows = panel.NbMaxRows;
             if (maxRows <= 0 || !field.Visible) return;
 
             foreach (string place in WidePlaces.Take(maxRows))
             {
-                int before = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
+                int before = EntryCount(panel);
                 field.Text = place;
                 Input.Key(field, Keys.Enter);
-                int after = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
+                int after = EntryCount(panel);
                 if (after != before + 1) continue;   // not added (checked by Autocomplete)
 
-                Label label = woth ? (Label)panel.ListWotH.Last().LabelPlace : panel.ListBarren.Last().LabelPlace;
+                Label label = panel is WothPanel w ? w.ListWotH.Last().LabelPlace : ((BarrenPanel)panel).ListBarren.Last().LabelPlace;
                 // as the labels draw their text (LabelExtended for WotH, a standard Label for Barren)
                 var flags = woth
                     ? TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.WordEllipsis
@@ -529,12 +529,12 @@ namespace GSTHD.Tests
 
         static void CheckPanel(AppSession session, PanelWothBarren panel, List<string> problems)
         {
-            bool woth = panel.textBoxCustom.TextBoxField.Parent == panel && IsWotH(panel);
+            bool woth = panel is WothPanel;
             string kind = woth ? "WotH panel" : "Barren panel";
             var field = panel.textBoxCustom.TextBoxField;
             var suggestions = panel.textBoxCustom.SuggestionContainer;
 
-            int maxRows = (int)typeof(PanelWothBarren).GetField("NbMaxRows", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(panel);
+            int maxRows = panel.NbMaxRows;
             if (maxRows <= 0) return;
 
             if (!field.Visible)
@@ -557,9 +557,9 @@ namespace GSTHD.Tests
             if (items.Count == 0) return;
 
             string expected = items[0].ToUpper().Trim();
-            int before = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
+            int before = EntryCount(panel);
             Input.Key(field, Keys.Enter);
-            int after = woth ? panel.ListWotH.Count : panel.ListBarren.Count;
+            int after = EntryCount(panel);
             if (after != before + 1)
             {
                 problems.Add($"{kind} at {panel.Left},{panel.Top}: Enter after \"{typed}\" does not add \"{expected}\".");
@@ -568,7 +568,7 @@ namespace GSTHD.Tests
 
             if (woth)
             {
-                var entry = panel.ListWotH.Last();
+                var entry = ((WothPanel)panel).ListWotH.Last();
                 if (entry.Name != expected)
                     problems.Add($"{kind} at {panel.Left},{panel.Top}: entry \"{entry.Name}\" added, expected \"{expected}\".");
 
@@ -592,7 +592,7 @@ namespace GSTHD.Tests
             }
             else
             {
-                var entry = panel.ListBarren.Last();
+                var entry = ((BarrenPanel)panel).ListBarren.Last();
                 if (entry.Name != expected)
                     problems.Add($"{kind} at {panel.Left},{panel.Top}: entry \"{entry.Name}\" added, expected \"{expected}\".");
             }
@@ -610,11 +610,7 @@ namespace GSTHD.Tests
             return System.Math.Max(0, visible.Width);
         }
 
-        static bool IsWotH(PanelWothBarren panel)
-        {
-            // the WotH panel handles Enter with its WotH handler (see PanelWothBarren.PanelWoth)
-            var action = typeof(TextBoxCustom).GetField("KeyDownAction", BindingFlags.NonPublic | BindingFlags.Instance)?.GetValue(panel.textBoxCustom) as Delegate;
-            return action != null && action.Method.Name.EndsWith("WotH", StringComparison.Ordinal);
-        }
+        static int EntryCount(PanelWothBarren panel) =>
+            panel is WothPanel woth ? woth.ListWotH.Count : ((BarrenPanel)panel).ListBarren.Count;
     }
 }

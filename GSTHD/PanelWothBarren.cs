@@ -6,52 +6,20 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    class PanelWothBarren : Panel, IUpdatableFromSettings, IFocusEntry
+    abstract class PanelWothBarren : Panel, IUpdatableFromSettings, IFocusEntry
     {
-        readonly Settings Settings;
+        protected readonly Settings Settings;
+        public readonly TextBoxCustom textBoxCustom;
+        internal readonly int NbMaxRows;
+        protected readonly Label LabelSettings;
+        private readonly int ScrollStep;
 
-        public List<WotH> ListWotH = new List<WotH>();
-        public List<Barren> ListBarren = new List<Barren>();
+        protected abstract int EntryCount { get; }
+        protected abstract void AddEntry(string text);
+        public abstract void UpdateFromSettings();
 
-        public TextBoxCustom textBoxCustom;
-        private readonly int GossipStoneCount;
-        private string[] ListImage_WothItemsOption;
-        private readonly int PathGoalCount;
-        private string[] ListImage_GoalsOption;
-        private readonly string[] WothColors;
-        Size GossipStoneSize;
-        readonly int GossipStoneSpacing;
-        readonly int PathGoalSpacing;
-        int NbMaxRows;
-        Label LabelSettings = new Label();
-        private readonly Color GoalBackColor;
-
-        private int ScrollStep = 15;
-        private int WothLeftOffset = 2;
-
-        public PanelWothBarren(ObjectPanelWotH data, Settings settings, double scale = 1.0)
-        {
-            Settings = settings;
-
-            GossipStoneSize = data.GossipStoneSize;
-            this.BackColor = data.BackColor;
-            this.Location = new Point(data.X, data.Y);
-            this.Name = data.Name;
-            this.Size = new Size(data.Width, data.Height);
-            this.GossipStoneCount = data.GossipStoneCount.GetValueOrDefault(settings.DefaultWothGossipStoneCount);
-            this.PathGoalCount = data.PathGoalCount.GetValueOrDefault(settings.DefaultPathGoalCount);
-            this.WothColors = data.WothColors ?? settings.DefaultWothColors;
-            this.GossipStoneSpacing = data.GossipStoneSpacing;
-            this.PathGoalSpacing = data.PathGoalSpacing;
-            this.TabStop = false;
-            if (data.IsScrollable)
-                this.MouseWheel += Panel_MouseWheel;
-            this.GoalBackColor = data.GoalBackColor;
-
-            SetScale(scale);
-        }
-
-        public PanelWothBarren(ObjectPanelBarren data, Settings settings, double scale = 1.0)
+        protected PanelWothBarren(ObjectPanel data, Settings settings, double scale, Dictionary<string, string> placesWithTag,
+            int labelWidth, int textBoxWidth)
         {
             Settings = settings;
 
@@ -62,36 +30,47 @@ namespace GSTHD
             this.TabStop = false;
             if (data.IsScrollable)
                 this.MouseWheel += Panel_MouseWheel;
-
-            SetScale(scale);
-        }
-
-        private void SetScale(double scale)
-        {
             ScrollStep = System.Math.Max(1, (int)System.Math.Round(15 * scale));
-            WothLeftOffset = (int)System.Math.Round(2 * scale);
+            NbMaxRows = data.NbMaxRows;
+
+            LabelSettings = new Label
+            {
+                ForeColor = data.LabelColor,
+                BackColor = data.LabelBackColor,
+                Font = Dpi.CreateFittedFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, LabelTexts(placesWithTag)),
+                Width = labelWidth,
+                Height = data.LabelHeight,
+            };
+
+            textBoxCustom = new TextBoxCustom
+            (
+                placesWithTag,
+                new Point(0, 0),
+                data.TextBoxBackColor,
+                Dpi.CreateFittedFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, placesWithTag.Keys),
+                data.TextBoxName,
+                new Size(textBoxWidth, data.TextBoxHeight),
+                data.TextBoxText,
+                TextBox_KeyDown
+            );
+            textBoxCustom.TextBoxField.KeyUp += TextBox_KeyUp;
+            textBoxCustom.TextBoxField.MouseClick += TextBox_MouseClick;
+            this.Controls.Add(textBoxCustom.TextBoxField);
         }
 
-        public void UpdateFromSettings()
+        // The places as the labels show them (see AddEntry); the text boxes show them as listed
+        private static IEnumerable<string> LabelTexts(Dictionary<string, string> placesWithTag)
         {
-            foreach (var woth in ListWotH)
-            {
-                woth.UpdateFromSettings();
-            }
-            foreach (var barren in ListBarren)
-            {
-                barren.UpdateFromSettings();
-            }
+            return placesWithTag.Keys.Select(place => place.ToUpper().Trim());
         }
 
         private void Panel_MouseWheel(object sender, MouseEventArgs e)
         {
-            var panel = (Panel)sender;
             int dy = e.Delta < 0 ? -ScrollStep : (e.Delta > 0 ? ScrollStep : 0);
 
             if (dy != 0)
             {
-                foreach (var element in panel.Controls)
+                foreach (var element in this.Controls)
                 {
                     if (element is Label label)
                         label.Location = new Point(label.Location.X, label.Location.Y + dy);
@@ -101,75 +80,7 @@ namespace GSTHD
                         box.Location = new Point(box.Location.X, box.Location.Y + dy);
                 }
             }
-            ((PanelWothBarren)panel).SetSuggestionContainer();
-        }
-
-        // The places as the labels show them (see the Enter handlers); the text boxes show them as listed
-        private static IEnumerable<string> LabelTexts(Dictionary<string, string> placesWithTag)
-        {
-            return placesWithTag.Keys.Select(place => place.ToUpper().Trim());
-        }
-
-        public void PanelWoth(Dictionary<string, string> PlacesWithTag, ObjectPanelWotH data)
-        {
-            ListImage_WothItemsOption = data.GossipStoneImageCollection ?? Settings.DefaultGossipStoneImages;
-            ListImage_GoalsOption = data.PathGoalImageCollection ?? Settings.DefaultPathGoalImages;
-            NbMaxRows = data.NbMaxRows;
-
-            LabelSettings = new Label
-            {
-                ForeColor = data.LabelColor,
-                BackColor = data.LabelBackColor,
-                Font = Dpi.CreateFittedFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, LabelTexts(PlacesWithTag)),
-                Width = data.Width,
-                Height = data.LabelHeight,
-            };
-
-            textBoxCustom = new TextBoxCustom
-            (
-                PlacesWithTag,
-                new Point(0, 0),
-                data.TextBoxBackColor,
-                Dpi.CreateFittedFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, PlacesWithTag.Keys),
-                data.TextBoxName,
-                new Size(data.Width, data.TextBoxHeight),
-                data.TextBoxText
-            );
-            textBoxCustom.TextBoxField.KeyDown += TextBoxCustom_KeyDown_WotH;
-            textBoxCustom.TextBoxField.KeyUp += TextBoxCustom_KeyUp_WotH;
-            textBoxCustom.TextBoxField.MouseClick += TextBoxCustom_MouseClick;
-            textBoxCustom.SetKeyDownAction(TextBoxCustom_KeyDown_WotH);
-            this.Controls.Add(textBoxCustom.TextBoxField);
-        }
-
-        public void PanelBarren(Dictionary<string, string> PlacesWithTag, ObjectPanelBarren data)
-        {
-            NbMaxRows = data.NbMaxRows;
-
-            LabelSettings = new Label
-            {
-                ForeColor = data.LabelColor,
-                BackColor = data.LabelBackColor,
-                Font = Dpi.CreateFittedFont(data.LabelFontName, data.LabelFontSize, data.LabelFontStyle, LabelTexts(PlacesWithTag)),
-                Width = data.LabelWidth,
-                Height = data.LabelHeight
-            };
-
-            textBoxCustom = new TextBoxCustom
-                (
-                    PlacesWithTag,
-                    new Point(0, 0),
-                    data.TextBoxBackColor,
-                    Dpi.CreateFittedFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, PlacesWithTag.Keys),
-                    data.TextBoxName,
-                    new Size(data.TextBoxWidth, data.TextBoxHeight),
-                    data.TextBoxText
-                );
-            textBoxCustom.TextBoxField.KeyDown += TextBoxCustom_KeyDown_Barren;
-            textBoxCustom.TextBoxField.KeyUp += TextBoxCustom_KeyUp_Barren;
-            textBoxCustom.TextBoxField.MouseClick += TextBoxCustom_MouseClick;
-            textBoxCustom.SetKeyDownAction(TextBoxCustom_KeyDown_Barren);
-            this.Controls.Add(textBoxCustom.TextBoxField);
+            SetSuggestionContainer();
         }
 
         public void SetSuggestionContainer()
@@ -178,146 +89,114 @@ namespace GSTHD
             textBoxCustom.SuggestionContainer.BringToFront();
         }
 
-        private void TextBoxCustom_MouseClick(object sender, MouseEventArgs e)
+        public void FocusEntry()
+        {
+            textBoxCustom.TextBoxField.Focus();
+        }
+
+        private void TextBox_MouseClick(object sender, MouseEventArgs e)
         {
             ((TextBox)sender).Text = string.Empty;
         }
 
-        private void TextBoxCustom_KeyDown_Barren(object sender, KeyEventArgs e)
+        private void TextBox_KeyDown(object sender, KeyEventArgs e)
         {
-            if (e.KeyCode == Keys.Enter)
+            if (e.KeyCode != Keys.Enter) return;
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            var textbox = (TextBox)sender;
+            if (EntryCount < NbMaxRows)
+                AddEntry(textbox.Text);
+            textbox.Text = string.Empty;
+        }
+
+        private void TextBox_KeyUp(object sender, KeyEventArgs e)
+        {
+            if (e.KeyCode != Keys.Enter) return;
+
+            e.Handled = true;
+            e.SuppressKeyPress = true;
+            if (EntryCount == NbMaxRows)
             {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-                var textbox = (TextBox)sender;
-                if (ListBarren.Count < NbMaxRows)
-                {
-                    var selectedPlace = textbox.Text.ToUpper().Trim();
-                    var find = ListBarren.Where(x => x.Name == selectedPlace);
-                    if (find.Count() <= 0)
-                    {
-                        Barren newBarren = null;
-                        if (ListBarren.Count <= 0)
-                            newBarren = new Barren(Settings, selectedPlace, new Point(0, -LabelSettings.Height), LabelSettings);
-                        else
-                        {
-                            var lastLocation = ListBarren.Last().LabelPlace.Location;
-                            newBarren = new Barren(Settings, selectedPlace, lastLocation, LabelSettings);
-                        }
-                        ListBarren.Add(newBarren);
-                        this.Controls.Add(newBarren.LabelPlace);
-                        newBarren.LabelPlace.MouseClick += LabelPlace_MouseClick_Barren;
-                        textBoxCustom.NewLocation(new Point(0, newBarren.LabelPlace.Location.Y + newBarren.LabelPlace.Height), this.Location);
-                    }
-                }
-                textbox.Text = string.Empty;
+                textBoxCustom.SetSuggestionsContainerDisabled(true);
+                TabNavigation.FocusNext((Control)sender);
             }
         }
 
-        private void TextBoxCustom_KeyDown_WotH(object sender, KeyEventArgs e)
+        /// <summary>Shows a new entry's label, removed with a middle click, and moves the text box below it.</summary>
+        protected void AddEntryLabel(Label label, Action remove)
         {
-            if (e.KeyCode == Keys.Enter)
+            this.Controls.Add(label);
+            label.MouseClick += (sender, e) =>
             {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-
-                var textbox = (TextBox)sender;
-                if (ListWotH.Count < NbMaxRows)
-                {
-                    if (textbox.Text != string.Empty)
-                    {
-                        var selectedPlace = textbox.Text.ToUpper().Trim();
-
-                        if (Settings.EnableDuplicateWoth || !ListWotH.Any(x => x.Name == selectedPlace))
-                        {
-                            WotH newWotH = null;
-                            if (ListWotH.Count <= 0)
-                                newWotH = new WotH(Settings, selectedPlace,
-                                    GossipStoneCount, ListImage_WothItemsOption, GossipStoneSpacing,
-                                    PathGoalCount, ListImage_GoalsOption, PathGoalSpacing,
-                                    new Point(WothLeftOffset, -LabelSettings.Height), LabelSettings, GossipStoneSize, WothColors, GoalBackColor);
-                            else
-                            {
-                                var lastLocation = ListWotH.Last().LabelPlace.Location;
-                                newWotH = new WotH(Settings, selectedPlace,
-                                    GossipStoneCount, ListImage_WothItemsOption, GossipStoneSpacing,
-                                    PathGoalCount, ListImage_GoalsOption, PathGoalSpacing,
-                                    lastLocation, LabelSettings, GossipStoneSize, WothColors, GoalBackColor);
-                            }
-                            ListWotH.Add(newWotH);
-                            this.Controls.Add(newWotH.LabelPlace);
-                            newWotH.LabelPlace.MouseClick += LabelPlace_MouseClick_WotH;
-
-                            foreach (var gossipStone in newWotH.listGossipStone)
-                            {
-                                this.Controls.Add(gossipStone);
-                            }
-                            textBoxCustom.NewLocation(new Point(0, newWotH.LabelPlace.Location.Y + newWotH.LabelPlace.Height), this.Location);
-                        }
-                    }
-                }
-                textbox.Text = string.Empty;
-            }
-        }
-
-        public void FocusEntry()
-        {
-            textBoxCustom?.TextBoxField.Focus();
-        }
-
-        private void TextBoxCustom_KeyUp_WotH(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-
-                if (ListWotH.Count == NbMaxRows)
-                {
-                    textBoxCustom.SetSuggestionsContainerDisabled(true);
-                    TabNavigation.FocusNext((Control)sender);
-                }
-            }
-        }
-
-        private void TextBoxCustom_KeyUp_Barren(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Enter)
-            {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-
-                if (ListBarren.Count == NbMaxRows)
-                {
-                    textBoxCustom.SetSuggestionsContainerDisabled(true);
-                    TabNavigation.FocusNext((Control)sender);
-                }
-            }
-        }
-
-        private void LabelPlace_MouseClick_Barren(object sender, MouseEventArgs e)
-        {
-            if (e.Button == MouseButtons.Middle)
-            {
-                var label = (Label)sender;
-                var barren = this.ListBarren.Where(x => x.LabelPlace.Name == label.Name).ToList()[0];
-                this.RemoveBarren(barren);
+                if (e.Button != MouseButtons.Middle) return;
+                remove();
                 textBoxCustom.SetSuggestionsContainerDisabled(false);
-            }
+            };
+            textBoxCustom.NewLocation(new Point(0, label.Location.Y + label.Height), this.Location);
         }
+    }
 
-        private void LabelPlace_MouseClick_WotH(object sender, MouseEventArgs e)
+    class WothPanel : PanelWothBarren
+    {
+        public readonly List<WotH> ListWotH = new List<WotH>();
+
+        private readonly int GossipStoneCount;
+        private readonly string[] GossipStoneImages;
+        private readonly int GossipStoneSpacing;
+        private readonly Size GossipStoneSize;
+        private readonly int PathGoalCount;
+        private readonly string[] PathGoalImages;
+        private readonly int PathGoalSpacing;
+        private readonly string[] WothColors;
+        private readonly Color GoalBackColor;
+        private readonly int WothLeftOffset;
+
+        public WothPanel(ObjectPanelWotH data, Settings settings, double scale, Dictionary<string, string> placesWithTag)
+            : base(data, settings, scale, placesWithTag, data.Width, data.Width)
         {
-            if (e.Button == MouseButtons.Middle)
-            {
-                var label = (Label)sender;
-                var woth = this.ListWotH.Where(x => x.LabelPlace.Name == label.Name).ToList()[0];
-                this.RemoveWotH(woth);
-                textBoxCustom.SetSuggestionsContainerDisabled(false);
-            }
+            GossipStoneCount = data.GossipStoneCount.GetValueOrDefault(settings.DefaultWothGossipStoneCount);
+            GossipStoneImages = data.GossipStoneImageCollection ?? settings.DefaultGossipStoneImages;
+            GossipStoneSpacing = data.GossipStoneSpacing;
+            GossipStoneSize = data.GossipStoneSize;
+            PathGoalCount = data.PathGoalCount.GetValueOrDefault(settings.DefaultPathGoalCount);
+            PathGoalImages = data.PathGoalImageCollection ?? settings.DefaultPathGoalImages;
+            PathGoalSpacing = data.PathGoalSpacing;
+            WothColors = data.WothColors ?? settings.DefaultWothColors;
+            GoalBackColor = data.GoalBackColor;
+            WothLeftOffset = (int)System.Math.Round(2 * scale);
         }
 
-        public void RemoveWotH(WotH woth)
+        protected override int EntryCount => ListWotH.Count;
+
+        public override void UpdateFromSettings()
+        {
+            foreach (var woth in ListWotH)
+                woth.UpdateFromSettings();
+        }
+
+        protected override void AddEntry(string text)
+        {
+            if (text == string.Empty) return;
+
+            var selectedPlace = text.ToUpper().Trim();
+            if (!Settings.EnableDuplicateWoth && ListWotH.Any(x => x.Name == selectedPlace)) return;
+
+            var lastLocation = ListWotH.Count > 0
+                ? ListWotH.Last().LabelPlace.Location
+                : new Point(WothLeftOffset, -LabelSettings.Height);
+            var woth = new WotH(Settings, selectedPlace,
+                GossipStoneCount, GossipStoneImages, GossipStoneSpacing,
+                PathGoalCount, PathGoalImages, PathGoalSpacing,
+                lastLocation, LabelSettings, GossipStoneSize, WothColors, GoalBackColor);
+            ListWotH.Add(woth);
+            AddEntryLabel(woth.LabelPlace, () => RemoveWotH(woth));
+            foreach (var gossipStone in woth.listGossipStone)
+                this.Controls.Add(gossipStone);
+        }
+
+        private void RemoveWotH(WotH woth)
         {
             ListWotH.Remove(woth);
 
@@ -333,16 +212,42 @@ namespace GSTHD
                 var newY = i * wothLabel.Height;
                 wothLabel.Location = new Point(wothLabel.Left, newY);
 
-                for (int j = 0; j < ListWotH[i].listGossipStone.Count; j++)
-                {
-                    var newX = ListWotH[i].listGossipStone[j].Location.X;
-                    ListWotH[i].listGossipStone[j].Location = new Point(newX, newY);
-                }
+                foreach (var gossipStone in ListWotH[i].listGossipStone)
+                    gossipStone.Location = new Point(gossipStone.Location.X, newY);
             }
             textBoxCustom.NewLocation(new Point(WothLeftOffset, ListWotH.Count * woth.LabelPlace.Height), this.Location);
         }
+    }
 
-        public void RemoveBarren(Barren barren)
+    class BarrenPanel : PanelWothBarren
+    {
+        public readonly List<Barren> ListBarren = new List<Barren>();
+
+        public BarrenPanel(ObjectPanelBarren data, Settings settings, double scale, Dictionary<string, string> placesWithTag)
+            : base(data, settings, scale, placesWithTag, data.LabelWidth, data.TextBoxWidth) { }
+
+        protected override int EntryCount => ListBarren.Count;
+
+        public override void UpdateFromSettings()
+        {
+            foreach (var barren in ListBarren)
+                barren.UpdateFromSettings();
+        }
+
+        protected override void AddEntry(string text)
+        {
+            var selectedPlace = text.ToUpper().Trim();
+            if (ListBarren.Any(x => x.Name == selectedPlace)) return;
+
+            var lastLocation = ListBarren.Count > 0
+                ? ListBarren.Last().LabelPlace.Location
+                : new Point(0, -LabelSettings.Height);
+            var barren = new Barren(Settings, selectedPlace, lastLocation, LabelSettings);
+            ListBarren.Add(barren);
+            AddEntryLabel(barren.LabelPlace, () => RemoveBarren(barren));
+        }
+
+        private void RemoveBarren(Barren barren)
         {
             ListBarren.Remove(barren);
 
@@ -350,8 +255,8 @@ namespace GSTHD
 
             for (int i = 0; i < ListBarren.Count; i++)
             {
-                var wothLabel = ListBarren[i].LabelPlace;
-                wothLabel.Location = new Point(0, (i * wothLabel.Height));
+                var label = ListBarren[i].LabelPlace;
+                label.Location = new Point(0, i * label.Height);
             }
             textBoxCustom.NewLocation(new Point(0, ListBarren.Count * barren.LabelPlace.Height), this.Location);
         }

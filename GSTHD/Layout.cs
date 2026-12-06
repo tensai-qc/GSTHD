@@ -256,20 +256,12 @@ namespace GSTHD
 
                     case "PanelWoth":
                         foreach (var obj in Elements<ObjectPanelWotH>(category, activeSettings))
-                        {
-                            var panel = new PanelWothBarren(obj, activeSettings, ScaleFactor);
-                            panel.PanelWoth(listPlacesWithTag, obj);
-                            AddPanel(panel);
-                        }
+                            AddPanel(new WothPanel(obj, activeSettings, ScaleFactor, listPlacesWithTag));
                         break;
 
                     case "PanelBarren":
                         foreach (var obj in Elements<ObjectPanelBarren>(category, activeSettings))
-                        {
-                            var panel = new PanelWothBarren(obj, activeSettings, ScaleFactor);
-                            panel.PanelBarren(listPlacesWithTag, obj);
-                            AddPanel(panel);
-                        }
+                            AddPanel(new BarrenPanel(obj, activeSettings, ScaleFactor, listPlacesWithTag));
                         break;
 
                     case "GoMode":

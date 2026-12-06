@@ -6,20 +6,22 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    class TextBoxCustom : Control
+    class TextBoxCustom
     {
         public TextBox TextBoxField;
         public ListBox SuggestionContainer;
         readonly Dictionary<string, string> ListSuggestion;
         bool SuggestionContainerIsFocus = false;
         bool SuggestionContainerIsDisabled = false;
-        Action<object, KeyEventArgs> KeyDownAction = null;
+        readonly KeyEventHandler KeyDownAction;
 
         bool TabValidated = false;
 
-        public TextBoxCustom(Dictionary<string, string> listSuggestion, Point location, Color color, Font font, string name, Size size, string text)
+        // keyDown: the panel's handler, also run when a suggestion is accepted (as Enter)
+        public TextBoxCustom(Dictionary<string, string> listSuggestion, Point location, Color color, Font font, string name, Size size, string text, KeyEventHandler keyDown)
         {
             ListSuggestion = listSuggestion;
+            KeyDownAction = keyDown;
 
             TextBoxField = new CenteredTextBox
             {
@@ -38,6 +40,7 @@ namespace GSTHD
             TextBoxField.PreviewKeyDown += TextBoxField_PreviewKeyDown;
             TextBoxField.KeyDown += TextBoxField_KeyDown;
             TextBoxField.LostFocus += TextBoxField_LostFocus;
+            TextBoxField.KeyDown += keyDown;
             TextBoxField.SelectionStart = TextBoxField.TextLength;
 
             SuggestionContainer = new ListBox
@@ -57,11 +60,6 @@ namespace GSTHD
             SuggestionContainer.MouseEnter += SuggestionContainer_MouseEnter;
             SuggestionContainer.MouseLeave += SuggestionContainer_MouseLeave;
             SuggestionContainer.MouseDoubleClick += SuggestionContainer_MouseDoubleClick;
-        }
-
-        public void SetKeyDownAction(Action<object, KeyEventArgs> action)
-        {
-            KeyDownAction = action;
         }
 
         private bool HasSuggestion =>
@@ -91,7 +89,7 @@ namespace GSTHD
                 e.Handled = true;
                 e.SuppressKeyPress = true;
                 TabValidated = true;
-                KeyDownAction?.Invoke(TextBoxField, new KeyEventArgs(Keys.Enter));
+                KeyDownAction(TextBoxField, new KeyEventArgs(Keys.Enter));
                 return;
             }
 
@@ -169,7 +167,7 @@ namespace GSTHD
             TextBoxField.SelectionLength = 0;
             TextBoxField.Focus();
 
-            KeyDownAction?.Invoke(TextBoxField, new KeyEventArgs(Keys.Enter));
+            KeyDownAction(TextBoxField, new KeyEventArgs(Keys.Enter));
         }
 
         private void SuggestionContainer_KeyUp(object sender, KeyEventArgs e)
