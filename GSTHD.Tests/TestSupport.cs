@@ -76,12 +76,18 @@ namespace GSTHD.Tests
             }
         }
 
-        /// <summary>Layout file names of the tested folder (Layouts\*.json, sub-folders such as archive excluded).</summary>
+        /// <summary>
+        /// Layouts of the tested folder, relative to Layouts with "/" ("Folder/Layout.json"): sub-folders
+        /// included (Load Layout shows them as submenus), except "archive" (old layouts, kept for reference).
+        /// </summary>
         public static IEnumerable<string> Layouts()
         {
             string dir = Path.Combine(Source, "Layouts");
             if (!Directory.Exists(dir)) return new string[0];
-            return Directory.GetFiles(dir, "*.json").Select(Path.GetFileName).OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
+            return Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories)
+                .Select(f => f.Substring(dir.Length + 1).Replace('\\', '/'))
+                .Where(f => !f.Split('/').Reverse().Skip(1).Any(folder => folder.Equals("archive", StringComparison.OrdinalIgnoreCase)))
+                .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
         }
 
         private static void CopyDirectory(string from, string to)
@@ -113,7 +119,9 @@ namespace GSTHD.Tests
             string path = Path.Combine(root, "Layouts", fileName);
             var json = JsonText.Parse(File.ReadAllText(path));
             ((JObject)json["AppSize"])["Scale"] = userScale.ToString();
-            string variant = $"__test_scale{userScale}_{fileName}";
+            // in the same folder, as the layout's own name ("Folder/__test_scale75_Layout.json")
+            int slash = fileName.LastIndexOf('/');
+            string variant = fileName.Substring(0, slash + 1) + $"__test_scale{userScale}_" + fileName.Substring(slash + 1);
             File.WriteAllText(Path.Combine(root, "Layouts", variant), json.ToString());
             return "Layouts/" + variant;
         }

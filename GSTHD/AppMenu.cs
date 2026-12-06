@@ -293,28 +293,62 @@ namespace GSTHD
         {
             Items.LoadLayout.DropDownItems.Clear();
 
-            string[] files = Directory.Exists(LayoutsFolder) ? Directory.GetFiles(LayoutsFolder, "*.json") : new string[0];
-            Array.Sort(files, (a, b) => StrCmpLogicalW(Path.GetFileName(a), Path.GetFileName(b)));
-
-            foreach (string file in files)
-            {
-                string path = LayoutsFolder + "/" + Path.GetFileName(file);   // the form ActiveLayout is saved in
-                string name = Path.GetFileNameWithoutExtension(file).Replace("&", "&&");
-                Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem(name, null, Menu_LoadLayout) { Tag = path });
-            }
-
-            if (files.Length == 0)
+            if (!Directory.Exists(LayoutsFolder) || !AddLayouts(Items.LoadLayout, LayoutsFolder))
                 Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("No layouts found") { Enabled = false });
 
             CheckActiveLayout();
         }
 
+        /// <summary>
+        /// Adds the layouts of this folder to the menu: each sub-folder holding layouts becomes a submenu (first,
+        /// as in Windows Explorer), then the folder's own files. False if there are none, sub-folders included.
+        /// </summary>
+        /// <param name="folder">Relative to the executable, with "/": the form ActiveLayout is saved in.</param>
+        private bool AddLayouts(ToolStripMenuItem menu, string folder)
+        {
+            var colors = menu.DropDown;   // themed (MenuTheme) once the menu is shown: its submenus are created later
+
+            string[] folders = Directory.GetDirectories(folder);
+            Array.Sort(folders, (a, b) => StrCmpLogicalW(Path.GetFileName(a), Path.GetFileName(b)));
+            foreach (string sub in folders)
+            {
+                var subMenu = new ToolStripMenuItem(Path.GetFileName(sub).Replace("&", "&&")) { ForeColor = colors.ForeColor };
+                subMenu.DropDown.ForeColor = colors.ForeColor;
+                subMenu.DropDown.Renderer = colors.Renderer;
+                if (AddLayouts(subMenu, folder + "/" + Path.GetFileName(sub)))
+                    menu.DropDownItems.Add(subMenu);
+            }
+
+            string[] files = Directory.GetFiles(folder, "*.json");
+            Array.Sort(files, (a, b) => StrCmpLogicalW(Path.GetFileName(a), Path.GetFileName(b)));
+            foreach (string file in files)
+            {
+                string path = folder + "/" + Path.GetFileName(file);
+                string name = Path.GetFileNameWithoutExtension(file).Replace("&", "&&");
+                menu.DropDownItems.Add(new ToolStripMenuItem(name, null, Menu_LoadLayout) { Tag = path, ForeColor = colors.ForeColor });
+            }
+
+            return menu.DropDownItems.Count > 0;
+        }
+
         private void CheckActiveLayout()
         {
-            string active = FullPath(ActiveLayoutPath(LocalSettings.ActiveLayout));
-            foreach (ToolStripMenuItem layout in Items.LoadLayout.DropDownItems)
-                if (layout.Tag is string path)
-                    layout.Checked = string.Equals(FullPath(path), active, StringComparison.OrdinalIgnoreCase);
+            CheckActiveLayout(Items.LoadLayout.DropDownItems, FullPath(ActiveLayoutPath(LocalSettings.ActiveLayout)));
+        }
+
+        // The active layout is checked, and so are the submenus that lead to it. True if found here.
+        private static bool CheckActiveLayout(ToolStripItemCollection items, string active)
+        {
+            bool found = false;
+            foreach (ToolStripMenuItem item in items.OfType<ToolStripMenuItem>())
+            {
+                if (item.Tag is string path)
+                    item.Checked = string.Equals(FullPath(path), active, StringComparison.OrdinalIgnoreCase);
+                else if (item.HasDropDownItems)
+                    item.Checked = CheckActiveLayout(item.DropDownItems, active);
+                found |= item.Checked;
+            }
+            return found;
         }
 
         // ActiveLayout can also be a bare layout name (see MainForm.FixLayoutPath)

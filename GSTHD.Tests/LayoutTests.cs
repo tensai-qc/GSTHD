@@ -49,7 +49,7 @@ namespace GSTHD.Tests
                 foreach (double dpi in DisplayScales)
                     foreach (int scale in LayoutScales)
                         yield return new TestCaseData(layout, dpi, scale)
-                            .SetArgDisplayNames(Path.GetFileNameWithoutExtension(layout), $"display {dpi * 100}%", $"layout scale {scale}%");
+                            .SetArgDisplayNames(LayoutName(layout), $"display {dpi * 100}%", $"layout scale {scale}%");
         }
 
         static IEnumerable<TestCaseData> AutocompleteCases()
@@ -57,7 +57,7 @@ namespace GSTHD.Tests
             foreach (string layout in TestFolder.Layouts())
                 foreach (double dpi in new[] { 1.0, 1.5 })
                     yield return new TestCaseData(layout, dpi)
-                        .SetArgDisplayNames(Path.GetFileNameWithoutExtension(layout), $"display {dpi * 100}%");
+                        .SetArgDisplayNames(LayoutName(layout), $"display {dpi * 100}%");
         }
 
         /// <summary>Loads without any message, then clicks (left, right, middle) and scrolls every icon.</summary>
@@ -100,12 +100,15 @@ namespace GSTHD.Tests
             Report(problems);
         }
 
+        // "Folder/Layout" for a layout in a sub-folder
+        static string LayoutName(string layout) => layout.Substring(0, layout.Length - Path.GetExtension(layout).Length);
+
         static IEnumerable<TestCaseData> PlaceNameCases()
         {
             foreach (string layout in TestFolder.Layouts())
                 foreach (double dpi in DisplayScales)
                     yield return new TestCaseData(layout, dpi)
-                        .SetArgDisplayNames(Path.GetFileNameWithoutExtension(layout), $"display {dpi * 100}%");
+                        .SetArgDisplayNames(LayoutName(layout), $"display {dpi * 100}%");
         }
 
         /// <summary>The widest place names fit in the WotH and Barren panels, without "...".</summary>
@@ -377,6 +380,11 @@ namespace GSTHD.Tests
             var labelHit = Input.HitTest(session.Form, labelPoint);
             if (labelHit != label && labelHit != medallion)
                 problems.Add($"{NameOf(medallion)}: a click on its dungeon name reaches {(labelHit == null ? "nothing" : NameOf(labelHit))} instead.");
+
+            // a single dungeon name (a layout where it never changes, such as "FREE"): nothing to switch to
+            var names = (string[])typeof(Medallion).GetField("DungeonNames", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(medallion);
+            if (names == null || names.Distinct().Count() < 2)
+                return;
 
             Point screen = medallion.PointToScreen(Center(medallion));
             var hit = Input.HitTest(session.Form, screen);
