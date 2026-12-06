@@ -2,10 +2,7 @@
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
-using System.Windows.Forms.VisualStyles;
 
 namespace GSTHD
 {
@@ -17,7 +14,6 @@ namespace GSTHD
         bool SuggestionContainerIsFocus = false;
         bool SuggestionContainerIsDisabled = false;
         Action<object, KeyEventArgs> KeyDownAction = null;
-        Action<object, KeyEventArgs> KeyUpAction = null;
 
         bool TabValidated = false;
 
@@ -66,11 +62,6 @@ namespace GSTHD
         public void SetKeyDownAction(Action<object, KeyEventArgs> action)
         {
             KeyDownAction = action;
-        }
-
-        public void SetKeyUpAction(Action<object, KeyEventArgs> action)
-        {
-            KeyUpAction = action;
         }
 
         private bool HasSuggestion =>
@@ -178,9 +169,7 @@ namespace GSTHD
             TextBoxField.SelectionLength = 0;
             TextBoxField.Focus();
 
-            var enterArgs = new KeyEventArgs(Keys.Enter);
-            KeyDownAction?.Invoke(TextBoxField, enterArgs);
-            KeyUpAction?.Invoke(TextBoxField, enterArgs);
+            KeyDownAction?.Invoke(TextBoxField, new KeyEventArgs(Keys.Enter));
         }
 
         private void SuggestionContainer_KeyUp(object sender, KeyEventArgs e)
@@ -208,7 +197,6 @@ namespace GSTHD
                 {
                     TabValidated = false;
                     SuggestionContainer.Hide();
-                    KeyUpAction?.Invoke(TextBoxField, new KeyEventArgs(Keys.Enter));
                 }
             }
             else

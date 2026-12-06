@@ -1,6 +1,4 @@
-﻿using System.Collections.Generic;
-using System.Drawing;
-using System.Linq;
+﻿using System.Drawing;
 using System.Windows.Forms;
 
 namespace GSTHD
@@ -229,7 +227,6 @@ namespace GSTHD
         private readonly string DragPictureName;
 
         public string[] ImageNames;
-        readonly string ActiveImageName;
 
         private int ImageIndex = 0;
 
@@ -244,10 +241,7 @@ namespace GSTHD
             DragBehaviour = new DraggableAutocheckElementBehaviour<int>(this, settings);
 
             if (data.ImageCollection != null)
-            {
                 ImageNames = data.ImageCollection;
-                ActiveImageName = data.ActiveSongImage;
-            }
 
             Name = data.Name;
             SongSize = data.Size;

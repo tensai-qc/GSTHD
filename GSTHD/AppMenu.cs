@@ -37,7 +37,6 @@ namespace GSTHD
 
             // Song Markers
             public ToolStripMenuItem MoveLocation;
-            // public ToolStripMenuItem Autocheck;
             public ToolStripMenuItem Behaviour;
 
             // WotH

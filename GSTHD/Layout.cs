@@ -1,13 +1,9 @@
 ﻿using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
-using System.Activities.Expressions;
 using System.Collections.Generic;
 using System.Drawing;
 using System.IO;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace GSTHD
@@ -503,8 +499,6 @@ namespace GSTHD
         public string DragAndDropImageName { get; set; }
         public string[] ImageCollection { get; set; }
         public string[] TinyImageCollection { get; set; }
-        public string ActiveSongImage { get; set; }
-        public string ActiveTinySongImage { get; set; }
     }
 
     public class MedallionLabel
