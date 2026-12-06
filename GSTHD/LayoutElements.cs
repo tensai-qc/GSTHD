@@ -63,6 +63,8 @@ namespace GSTHD
         public Color FontColor { get; set; }
         public int Width { get; set; }
         public int Height { get; set; }
+        public Color BorderColor { get; set; }
+        public int TextPadding { get; set; }
 
         public override void Scale(LayoutScale s)
         {
@@ -70,17 +72,6 @@ namespace GSTHD
             Width = s.Dim(Width);
             Height = s.Dim(Height);
             FontSize = s.FontDim(FontSize);
-        }
-    }
-
-    public class AutoFillTextBox : GenericTextBox
-    {
-        public Color BorderColor { get; set; }
-        public int TextPadding { get; set; }
-
-        public override void Scale(LayoutScale s)
-        {
-            base.Scale(s);
             TextPadding = s.Dim(TextPadding);
         }
     }

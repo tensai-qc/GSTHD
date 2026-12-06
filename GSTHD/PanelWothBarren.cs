@@ -9,7 +9,7 @@ namespace GSTHD
     abstract class PanelWothBarren : Panel, IUpdatableFromSettings, IFocusEntry
     {
         protected readonly Settings Settings;
-        public readonly TextBoxCustom textBoxCustom;
+        public readonly PlaceTextBox Entry;
         internal readonly int NbMaxRows;
         protected readonly Label LabelSettings;
         private readonly int ScrollStep;
@@ -42,10 +42,9 @@ namespace GSTHD
                 Height = data.LabelHeight,
             };
 
-            textBoxCustom = new TextBoxCustom
+            Entry = new PlaceTextBox
             (
                 placesWithTag,
-                new Point(0, 0),
                 data.TextBoxBackColor,
                 Dpi.CreateFittedFont(data.TextBoxFontName, data.TextBoxFontSize, data.TextBoxFontStyle, placesWithTag.Keys),
                 data.TextBoxName,
@@ -53,9 +52,9 @@ namespace GSTHD
                 data.TextBoxText,
                 TextBox_KeyDown
             );
-            textBoxCustom.TextBoxField.KeyUp += TextBox_KeyUp;
-            textBoxCustom.TextBoxField.MouseClick += TextBox_MouseClick;
-            this.Controls.Add(textBoxCustom.TextBoxField);
+            Entry.KeyUp += TextBox_KeyUp;
+            Entry.MouseClick += TextBox_MouseClick;
+            this.Controls.Add(Entry);
         }
 
         // The places as the labels show them (see AddEntry); the text boxes show them as listed
@@ -85,13 +84,13 @@ namespace GSTHD
 
         public void SetSuggestionContainer()
         {
-            textBoxCustom.SetSuggestionsContainerLocation(this.Location);
-            textBoxCustom.SuggestionContainer.BringToFront();
+            Entry.SetSuggestionsContainerLocation(this.Location);
+            Entry.SuggestionContainer.BringToFront();
         }
 
         public void FocusEntry()
         {
-            textBoxCustom.TextBoxField.Focus();
+            Entry.Focus();
         }
 
         private void TextBox_MouseClick(object sender, MouseEventArgs e)
@@ -119,7 +118,7 @@ namespace GSTHD
             e.SuppressKeyPress = true;
             if (EntryCount == NbMaxRows)
             {
-                textBoxCustom.SetSuggestionsContainerDisabled(true);
+                Entry.SetSuggestionsContainerDisabled(true);
                 TabNavigation.FocusNext((Control)sender);
             }
         }
@@ -132,9 +131,9 @@ namespace GSTHD
             {
                 if (e.Button != MouseButtons.Middle) return;
                 remove();
-                textBoxCustom.SetSuggestionsContainerDisabled(false);
+                Entry.SetSuggestionsContainerDisabled(false);
             };
-            textBoxCustom.NewLocation(new Point(0, label.Location.Y + label.Height), this.Location);
+            Entry.NewLocation(new Point(0, label.Location.Y + label.Height), this.Location);
         }
     }
 
@@ -215,7 +214,7 @@ namespace GSTHD
                 foreach (var gossipStone in ListWotH[i].listGossipStone)
                     gossipStone.Location = new Point(gossipStone.Location.X, newY);
             }
-            textBoxCustom.NewLocation(new Point(WothLeftOffset, ListWotH.Count * woth.LabelPlace.Height), this.Location);
+            Entry.NewLocation(new Point(WothLeftOffset, ListWotH.Count * woth.LabelPlace.Height), this.Location);
         }
     }
 
@@ -258,7 +257,7 @@ namespace GSTHD
                 var label = ListBarren[i].LabelPlace;
                 label.Location = new Point(0, i * label.Height);
             }
-            textBoxCustom.NewLocation(new Point(0, ListBarren.Count * barren.LabelPlace.Height), this.Location);
+            Entry.NewLocation(new Point(0, ListBarren.Count * barren.LabelPlace.Height), this.Location);
         }
     }
 }

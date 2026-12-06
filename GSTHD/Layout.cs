@@ -103,15 +103,6 @@ namespace GSTHD
             Size = new Size(Math.Max(144, Scaling.Dim(Settings.Width)), Math.Max(80, Scaling.Dim(Settings.Height)));
         }
 
-        private Control CreateSometimesHint(AutoFillTextBox obj, SortedSet<string> suggestions)
-        {
-            return new SometimesHint(suggestions, obj)
-            {
-                Location = new Point(obj.X, obj.Y),
-                Size = new Size(obj.Width, obj.Height),
-            };
-        }
-
         private const string RootSometimesHintsFile = "sometimes_hints.json";
 
         /// <summary>
@@ -178,16 +169,7 @@ namespace GSTHD
 
                     case "TextBoxes":
                         foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
-                        {
-                            Controls.Add(new TextBox()
-                            {
-                                BackColor = obj.BackColor,
-                                Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle),
-                                ForeColor = obj.FontColor,
-                                Size = new Size(obj.Width, obj.Height),
-                                Location = new Point(obj.X, obj.Y),
-                            });
-                        }
+                            Controls.Add(new LayoutTextBox(obj));
                         break;
 
                     case "Items":
@@ -245,12 +227,12 @@ namespace GSTHD
                         break;
 
                     case "SometimesHints":
-                        foreach (var obj in Elements<AutoFillTextBox>(category, activeSettings))
-                            Controls.Add(CreateSometimesHint(obj, listSometimesHintsSuggestions));
+                        foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
+                            Controls.Add(new SometimesHint(obj, listSometimesHintsSuggestions));
                         break;
 
                     case "Chronometers":
-                        foreach (var obj in Elements<AutoFillTextBox>(category, activeSettings))
+                        foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
                             Controls.Add(new Chronometer(obj).ChronoLabel);
                         break;
 
@@ -298,7 +280,7 @@ namespace GSTHD
         private void AddPanel(PanelWothBarren panel)
         {
             Controls.Add(panel);
-            Controls.Add(panel.textBoxCustom.SuggestionContainer);
+            Controls.Add(panel.Entry.SuggestionContainer);
             ListUpdatables.Add(panel);
             panel.SetSuggestionContainer();
         }

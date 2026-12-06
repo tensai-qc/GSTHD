@@ -11,7 +11,7 @@ namespace GSTHD
         bool ChronoRunning = false;
         readonly Timer ChronoTimer;
 
-        public Chronometer(AutoFillTextBox data)
+        public Chronometer(GenericTextBox data)
         {
             this.ChronoTimer = new Timer
             {

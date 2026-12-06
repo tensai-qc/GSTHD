@@ -54,7 +54,14 @@ namespace GSTHD
         public KnownColor LastWothColor { get => Local.LastWothColor; }
         public bool WraparoundDungeonNames => Local.DefaultDungeonNames?.Wraparound ?? true;
         public MedallionLabel DefaultDungeonNames => MedallionLabel.WithDefaults(Layout?.DefaultDungeonNames, Local.DefaultDungeonNames);
-        private static readonly JObject BuiltInSometimesHints = new JObject { ["TextPadding"] = 4 };
+        private static readonly JObject BuiltInTextBoxes = new JObject { ["TextPadding"] = 4 };
+
+        // Their elements take the defaults of the category they extend first
+        private static readonly Dictionary<string, string> ExtendedCategories = new Dictionary<string, string>
+        {
+            ["CollectedItems"] = "Items",
+            ["SometimesHints"] = "TextBoxes",
+        };
 
         private static readonly JsonMergeSettings DefaultsMerge = new JsonMergeSettings
         {
@@ -110,14 +117,15 @@ namespace GSTHD
 
         private IEnumerable<JObject> DefaultLayers(string category)
         {
-            if (category == "SometimesHints")
-                yield return BuiltInSometimesHints;
+            ExtendedCategories.TryGetValue(category, out string extended);
+            if (category == "TextBoxes" || extended == "TextBoxes")
+                yield return BuiltInTextBoxes;
 
             foreach (CategoryDefaults source in new CategoryDefaults[] { Local, Layout })
             {
                 if (source == null) continue;
-                if (category == "CollectedItems")
-                    yield return source.For("Items");
+                if (extended != null)
+                    yield return source.For(extended);
                 yield return source.For(category);
             }
         }

@@ -133,7 +133,7 @@ namespace GSTHD.Tests
         {
             bool woth = panel is WothPanel;
             string kind = (woth ? "WotH" : "Barren") + $" panel at {panel.Left},{panel.Top}";
-            var field = panel.textBoxCustom.TextBoxField;
+            var field = panel.Entry;
             int maxRows = panel.NbMaxRows;
             if (maxRows <= 0 || !field.Visible) return;
 
@@ -531,8 +531,8 @@ namespace GSTHD.Tests
         {
             bool woth = panel is WothPanel;
             string kind = woth ? "WotH panel" : "Barren panel";
-            var field = panel.textBoxCustom.TextBoxField;
-            var suggestions = panel.textBoxCustom.SuggestionContainer;
+            var field = panel.Entry;
+            var suggestions = panel.Entry.SuggestionContainer;
 
             int maxRows = panel.NbMaxRows;
             if (maxRows <= 0) return;

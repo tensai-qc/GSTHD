@@ -95,9 +95,6 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="AppMenu.cs" />
-    <Compile Include="CenteredTextBox.cs">
-      <SubType>Component</SubType>
-    </Compile>
     <Compile Include="Config.cs" />
     <Compile Include="CustomFrame.cs" />
     <Compile Include="CustomTitleBar.cs">
@@ -169,13 +166,16 @@
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
     <Compile Include="LocalSettings.cs" />
+    <Compile Include="LayoutTextBox.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="PlaceTextBox.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="SometimesHint.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Song.cs">
-      <SubType>Component</SubType>
-    </Compile>
-    <Compile Include="TextBoxCustom.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="WotH.cs" />

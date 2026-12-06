@@ -6,10 +6,10 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    class TextBoxCustom
+    /// <summary>The WotH/Barren panels' entry: suggestions from the places' names and tags, in a list below it.</summary>
+    class PlaceTextBox : LayoutTextBox
     {
-        public TextBox TextBoxField;
-        public ListBox SuggestionContainer;
+        public readonly ListBox SuggestionContainer;
         readonly Dictionary<string, string> ListSuggestion;
         bool SuggestionContainerIsFocus = false;
         bool SuggestionContainerIsDisabled = false;
@@ -18,35 +18,30 @@ namespace GSTHD
         bool TabValidated = false;
 
         // keyDown: the panel's handler, also run when a suggestion is accepted (as Enter)
-        public TextBoxCustom(Dictionary<string, string> listSuggestion, Point location, Color color, Font font, string name, Size size, string text, KeyEventHandler keyDown)
+        public PlaceTextBox(Dictionary<string, string> listSuggestion, Color color, Font font, string name, Size size, string text, KeyEventHandler keyDown)
         {
             ListSuggestion = listSuggestion;
             KeyDownAction = keyDown;
 
-            TextBoxField = new CenteredTextBox
-            {
-                Location = location,
-                BorderStyle = BorderStyle.None,
-                BackColor = color,
-                CausesValidation = false,
-                Font = font,
-                ForeColor = Color.White,
-                Name = name,
-                AutoSize = false,
-                Size = size,
-                Text = text
-            };
-            TextBoxField.KeyUp += TextBoxCustom_KeyUp;
-            TextBoxField.PreviewKeyDown += TextBoxField_PreviewKeyDown;
-            TextBoxField.KeyDown += TextBoxField_KeyDown;
-            TextBoxField.LostFocus += TextBoxField_LostFocus;
-            TextBoxField.KeyDown += keyDown;
-            TextBoxField.SelectionStart = TextBoxField.TextLength;
+            BorderStyle = BorderStyle.None;
+            BackColor = color;
+            CausesValidation = false;
+            Font = font;
+            ForeColor = Color.White;
+            Name = name;
+            Size = size;
+            Text = text;
+            KeyUp += TextBox_KeyUp;
+            PreviewKeyDown += TextBox_PreviewKeyDown;
+            KeyDown += TextBox_KeyDown;
+            LostFocus += TextBox_LostFocus;
+            KeyDown += keyDown;
+            SelectionStart = TextLength;
 
             SuggestionContainer = new ListBox
             {
                 Visible = false,
-                Location = new Point(TextBoxField.Location.X, TextBoxField.Location.Y + TextBoxField.Height + Dpi.Px(5)),
+                Location = new Point(Location.X, Location.Y + Height + Dpi.Px(5)),
                 IntegralHeight = false,
                 Width = Dpi.Px(155),
                 Sorted = true,
@@ -63,12 +58,12 @@ namespace GSTHD
         }
 
         private bool HasSuggestion =>
-            TextBoxField.Text.Length > 0 && SuggestionContainer.Items.Count > 0;
+            Text.Length > 0 && SuggestionContainer.Items.Count > 0;
 
         private void CompleteWithFirstSuggestion()
         {
-            if (!SuggestionContainer.Items.Contains(TextBoxField.Text) && SuggestionContainer.Items.Count > 0)
-                TextBoxField.Text = SuggestionContainer.Items[0].ToString();
+            if (!SuggestionContainer.Items.Contains(Text) && SuggestionContainer.Items.Count > 0)
+                Text = SuggestionContainer.Items[0].ToString();
         }
 
         private void SuggestionContainer_LostFocus(object sender, EventArgs e)
@@ -76,20 +71,20 @@ namespace GSTHD
             SuggestionContainer.Hide();
         }
 
-        private void TextBoxField_LostFocus(object sender, EventArgs e)
+        private void TextBox_LostFocus(object sender, EventArgs e)
         {
             TabValidated = false;
             if (!SuggestionContainerIsFocus) SuggestionContainer.Hide();
         }
 
-        private void TextBoxField_KeyDown(object sender, KeyEventArgs e)
+        private void TextBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Tab && !e.Shift && !e.Control && !e.Alt && HasSuggestion)
             {
                 e.Handled = true;
                 e.SuppressKeyPress = true;
                 TabValidated = true;
-                KeyDownAction(TextBoxField, new KeyEventArgs(Keys.Enter));
+                KeyDownAction(this, new KeyEventArgs(Keys.Enter));
                 return;
             }
 
@@ -100,7 +95,7 @@ namespace GSTHD
             }
         }
 
-        private void TextBoxField_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e)
+        private void TextBox_PreviewKeyDown(object sender, PreviewKeyDownEventArgs e)
         {
             if (e.KeyCode == Keys.Tab && !e.Shift && !e.Control && !e.Alt && HasSuggestion)
             {
@@ -162,12 +157,12 @@ namespace GSTHD
             SuggestionContainerIsFocus = false;
             SuggestionContainer.Hide();
 
-            TextBoxField.Text = selectedText;
-            TextBoxField.SelectionStart = TextBoxField.Text.Length;
-            TextBoxField.SelectionLength = 0;
-            TextBoxField.Focus();
+            Text = selectedText;
+            SelectionStart = Text.Length;
+            SelectionLength = 0;
+            Focus();
 
-            KeyDownAction(TextBoxField, new KeyEventArgs(Keys.Enter));
+            KeyDownAction(this, new KeyEventArgs(Keys.Enter));
         }
 
         private void SuggestionContainer_KeyUp(object sender, KeyEventArgs e)
@@ -179,7 +174,7 @@ namespace GSTHD
             }
         }
 
-        private void TextBoxCustom_KeyUp(object sender, KeyEventArgs e)
+        private void TextBox_KeyUp(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Down)
             {
@@ -211,7 +206,7 @@ namespace GSTHD
                     if (!SuggestionContainer.Items.Contains(element))
                         SuggestionContainer.Items.Add(element);
                 }
-                if (TextBoxField.Text.Length > 0 && SuggestionContainer.Items.Count > 0 && !this.SuggestionContainerIsDisabled)
+                if (Text.Length > 0 && SuggestionContainer.Items.Count > 0 && !this.SuggestionContainerIsDisabled)
                 {
                     SuggestionContainer.Show();
                 }
@@ -226,8 +221,8 @@ namespace GSTHD
         {
             SuggestionContainer.Location = new Point
             (
-                location.X + TextBoxField.Location.X,
-                location.Y + TextBoxField.Location.Y + TextBoxField.Height
+                location.X + Location.X,
+                location.Y + Location.Y + Height
             );
         }
 
@@ -238,7 +233,7 @@ namespace GSTHD
 
         public void NewLocation(Point newLocation, Point panelLocation)
         {
-            TextBoxField.Location = newLocation;
+            Location = newLocation;
             SetSuggestionsContainerLocation(panelLocation);
         }
     }
