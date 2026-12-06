@@ -2,6 +2,7 @@
 using Newtonsoft.Json.Converters;
 using Newtonsoft.Json.Linq;
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 
 namespace GSTHD
@@ -51,7 +52,6 @@ namespace GSTHD
         public bool EnableLastWoth { get => Local.EnableLastWoth; }
         public bool EnableBarrenColors { get => Local.EnableBarrenColors; }
         public KnownColor LastWothColor { get => Local.LastWothColor; }
-        public Color GoalBackColor { get => Local.GoalBackColor; }
         public bool WraparoundDungeonNames => Local.DefaultDungeonNames?.Wraparound ?? true;
         public MedallionLabel DefaultDungeonNames => MedallionLabel.WithDefaults(Layout?.DefaultDungeonNames, Local.DefaultDungeonNames);
         private static readonly JObject BuiltInSometimesHints = new JObject { ["TextPadding"] = 4 };
@@ -68,32 +68,57 @@ namespace GSTHD
             var result = new JObject();
             foreach (JObject defaults in DefaultLayers(category))
             {
-                if (defaults != null) result.Merge(defaults, DefaultsMerge);
+                if (defaults != null) result.Merge(WithCurrentNames(category, defaults), DefaultsMerge);
             }
-            result.Merge(element, DefaultsMerge);
+            result.Merge(WithCurrentNames(category, element), DefaultsMerge);
             return result;
         }
 
-        private JObject[] DefaultLayers(string category)
+        private static readonly Dictionary<string, string> FormerItemNames = new Dictionary<string, string>
         {
-            switch (category)
+            ["LabelFontName"] = "FontName",
+            ["LabelFontSize"] = "FontSize",
+            ["LabelFontStyle"] = "FontStyle",
+            ["LabelColor"] = "FontColor",
+            ["CountMaxLabelColor"] = "CountMaxFontColor",
+        };
+
+        // Still read: layouts written for older versions
+        private static readonly Dictionary<string, Dictionary<string, string>> FormerNames = new Dictionary<string, Dictionary<string, string>>
+        {
+            ["Items"] = FormerItemNames,
+            ["CollectedItems"] = FormerItemNames,
+            ["Labels"] = new Dictionary<string, string> { ["Color"] = "FontColor" },
+        };
+
+        // Renamed before merging, so that a layer's new name replaces another layer's former one
+        private static JObject WithCurrentNames(string category, JObject obj)
+        {
+            if (!FormerNames.TryGetValue(category, out var names)) return obj;
+
+            var result = (JObject)obj.DeepClone();
+            foreach (var name in names)
             {
-                case "Items": return new[] { Local.DefaultItems, Layout?.DefaultItems };
-                case "CollectedItems": return new[] { Local.DefaultItems, Local.DefaultCollectedItems, Layout?.DefaultItems, Layout?.DefaultCollectedItems };
-                case "SometimesHints": return new[] { BuiltInSometimesHints, Local.DefaultSometimesHints, Layout?.DefaultSometimesHints };
-                case "Labels": return new[] { Local.DefaultLabels, Layout?.DefaultLabels };
-                case "TextBoxes": return new[] { Local.DefaultTextBoxes, Layout?.DefaultTextBoxes };
-                case "Songs": return new[] { Local.DefaultSongs, Layout?.DefaultSongs };
-                case "DoubleItems": return new[] { Local.DefaultDoubleItems, Layout?.DefaultDoubleItems };
-                case "Medallions": return new[] { Local.DefaultMedallions, Layout?.DefaultMedallions };
-                case "GuaranteedHints": return new[] { Local.DefaultGuaranteedHints, Layout?.DefaultGuaranteedHints };
-                case "GossipStones": return new[] { Local.DefaultGossipStones, Layout?.DefaultGossipStones };
-                case "GossipStoneGrids": return new[] { Local.DefaultGossipStoneGrids, Layout?.DefaultGossipStoneGrids };
-                case "Chronometers": return new[] { Local.DefaultChronometers, Layout?.DefaultChronometers };
-                case "PanelWoth": return new[] { Local.DefaultPanelWoth, Layout?.DefaultPanelWoth };
-                case "PanelBarren": return new[] { Local.DefaultPanelBarren, Layout?.DefaultPanelBarren };
-                case "GoMode": return new[] { Local.DefaultGoMode, Layout?.DefaultGoMode };
-                default: return new JObject[0];
+                var former = result.Property(name.Key, StringComparison.OrdinalIgnoreCase);
+                if (former == null) continue;
+                former.Remove();
+                if (result.Property(name.Value, StringComparison.OrdinalIgnoreCase) == null)
+                    result[name.Value] = former.Value;
+            }
+            return result;
+        }
+
+        private IEnumerable<JObject> DefaultLayers(string category)
+        {
+            if (category == "SometimesHints")
+                yield return BuiltInSometimesHints;
+
+            foreach (CategoryDefaults source in new CategoryDefaults[] { Local, Layout })
+            {
+                if (source == null) continue;
+                if (category == "CollectedItems")
+                    yield return source.For("Items");
+                yield return source.For(category);
             }
         }
 
@@ -106,5 +131,28 @@ namespace GSTHD
         {
             Layout = layout;
         }
+    }
+
+    /// <summary>The DefaultXxx sections of settings.json and of layouts, Xxx being a layout category.</summary>
+    public abstract class CategoryDefaults
+    {
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultLabels { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultTextBoxes { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultItems { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultCollectedItems { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultSongs { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultDoubleItems { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultMedallions { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGuaranteedHints { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGossipStones { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGossipStoneGrids { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultSometimesHints { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultChronometers { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultPanelWoth { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultPanelBarren { get; set; }
+        [JsonProperty(NullValueHandling = NullValueHandling.Ignore)] public JObject DefaultGoMode { get; set; }
+
+        public JObject For(string category) =>
+            (JObject)typeof(CategoryDefaults).GetProperty("Default" + category)?.GetValue(this);
     }
 }

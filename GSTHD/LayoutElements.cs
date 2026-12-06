@@ -45,7 +45,7 @@ namespace GSTHD
         public int FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
-        public string Color { get; set; }
+        public Color FontColor { get; set; }
 
         public override void Scale(LayoutScale s)
         {
@@ -108,11 +108,11 @@ namespace GSTHD
         public int? Step { get; set; }
         public int[] Steps { get; set; }
         public bool HideMin { get; set; }
-        public string LabelFontName { get; set; }
-        public int LabelFontSize { get; set; }
-        public FontStyle LabelFontStyle { get; set; }
-        public Color LabelColor { get; set; }
-        public Color CountMaxLabelColor { get; set; }
+        public string FontName { get; set; }
+        public int FontSize { get; set; }
+        public FontStyle FontStyle { get; set; }
+        public Color FontColor { get; set; }
+        public Color CountMaxFontColor { get; set; }
 
         [JsonIgnore] public bool IsCounter { get; set; }
 
@@ -124,7 +124,7 @@ namespace GSTHD
         {
             base.Scale(s);
             CountPosition = s.Pos(CountPosition);
-            LabelFontSize = s.FontDim(LabelFontSize);
+            FontSize = s.FontDim(FontSize);
         }
     }
 

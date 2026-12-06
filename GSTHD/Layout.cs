@@ -169,7 +169,7 @@ namespace GSTHD
                                 Left = obj.X,
                                 Top = obj.Y,
                                 Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle),
-                                ForeColor = Color.FromName(obj.Color),
+                                ForeColor = obj.FontColor,
                                 BackColor = Color.Transparent,
                                 AutoSize = true,
                             });
@@ -312,7 +312,7 @@ namespace GSTHD
         }
     }
 
-    public class LayoutSettings
+    public class LayoutSettings : CategoryDefaults
     {
         public int Width { get; set; }
         public int Height { get; set; }
@@ -328,22 +328,6 @@ namespace GSTHD
         public string[] BarrenColors { get; set; }
         public int? DefaultWothColorIndex { get; set; }
         public MedallionLabel DefaultDungeonNames { get; set; } = null;
-        public JObject DefaultLabels { get; set; }
-        public JObject DefaultTextBoxes { get; set; }
-        public JObject DefaultItems { get; set; }
-        public JObject DefaultCollectedItems { get; set; }
-        public JObject DefaultSongs { get; set; }
-        public JObject DefaultDoubleItems { get; set; }
-        public JObject DefaultMedallions { get; set; }
-        public JObject DefaultGuaranteedHints { get; set; }
-        public JObject DefaultGossipStones { get; set; }
-        public JObject DefaultGossipStoneGrids { get; set; }
-        public JObject DefaultSometimesHints { get; set; }
-        public JObject DefaultChronometers { get; set; }
-        public JObject DefaultPanelWoth { get; set; }
-        public JObject DefaultPanelBarren { get; set; }
-        public JObject DefaultGoMode { get; set; }
-        public Color? DefaultGoalBackColor { get; set; }
     }
 
     public class InvalidLayoutFileException : GSTHDException

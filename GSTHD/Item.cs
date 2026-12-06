@@ -23,8 +23,8 @@ namespace GSTHD
 
         private readonly Label ItemCount;
         private readonly bool HideMin;
-        private readonly Color LabelColor;
-        private readonly Color CountMaxLabelColor;
+        private readonly Color FontColor;
+        private readonly Color CountMaxFontColor;
 
         private int ImageIndex
         {
@@ -52,8 +52,8 @@ namespace GSTHD
                 int step = data.Step ?? 1;
                 Step = step == 0 ? 1 : step;
                 HideMin = data.HideMin;
-                LabelColor = data.LabelColor;
-                CountMaxLabelColor = data.CountMaxLabelColor;
+                FontColor = data.FontColor;
+                CountMaxFontColor = data.CountMaxFontColor;
             }
             else
             {
@@ -105,11 +105,11 @@ namespace GSTHD
                     BorderStyle = BorderStyle.None,
                     Text = HideMin && Count == CountMin ? "" : Count.ToString(),
                     Font = Dpi.CreateFont(
-                        data.LabelFontName ?? SystemFonts.DefaultFont.Name,
+                        data.FontName ?? SystemFonts.DefaultFont.Name,
                         // scale includes the display DPI, which a size in points already follows
-                        data.LabelFontSize > 0 ? data.LabelFontSize : System.Math.Max(1, (int)System.Math.Round(10 * scale / Dpi.Scale)),
-                        data.LabelFontStyle),
-                    ForeColor = data.LabelColor,
+                        data.FontSize > 0 ? data.FontSize : System.Math.Max(1, (int)System.Math.Round(10 * scale / Dpi.Scale)),
+                        data.FontStyle),
+                    ForeColor = data.FontColor,
                     AutoSize = false,
                     TextAlign = ContentAlignment.MiddleCenter,
                     Height = labelH,
@@ -169,8 +169,8 @@ namespace GSTHD
 
             if (HideMin && Count == CountMin) ItemCount.Text = "";
             else ItemCount.Text = Count.ToString();
-            if (Count == CountMax) ItemCount.ForeColor = CountMaxLabelColor;
-            else ItemCount.ForeColor = LabelColor;
+            if (Count == CountMax) ItemCount.ForeColor = CountMaxFontColor;
+            else ItemCount.ForeColor = FontColor;
         }
 
         private void UpdateImage()
