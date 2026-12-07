@@ -93,6 +93,8 @@ namespace GSTHD
     public class ObjectPointItem : ObjectPoint
     {
         public Size CountPosition { get; set; }
+        /// <summary>Right: a new digit is added on the left, the last one stays in place.</summary>
+        public System.Windows.Forms.HorizontalAlignment CountAlignment { get; set; } = System.Windows.Forms.HorizontalAlignment.Center;
         public int? CountMin { get; set; }
         public int? CountMax { get; set; }
         public int? DefaultValue { get; set; }

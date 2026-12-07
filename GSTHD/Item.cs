@@ -108,7 +108,9 @@ namespace GSTHD
                         data.FontStyle),
                     ForeColor = data.FontColor,
                     AutoSize = false,
-                    TextAlign = ContentAlignment.MiddleCenter,
+                    TextAlign = data.CountAlignment == HorizontalAlignment.Left ? ContentAlignment.MiddleLeft
+                        : data.CountAlignment == HorizontalAlignment.Right ? ContentAlignment.MiddleRight
+                        : ContentAlignment.MiddleCenter,
                     Height = labelH,
                     Width = labelW,
                     Location = new Point(
