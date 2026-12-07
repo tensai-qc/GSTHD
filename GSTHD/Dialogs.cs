@@ -19,5 +19,16 @@ namespace GSTHD
         {
             Handler(owner, text, caption, icon);
         }
+
+        internal delegate bool AskHandler(IWin32Window owner, string text, string caption);
+
+        internal static AskHandler YesNoHandler = (owner, text, caption) =>
+            MessageBox.Show(owner, text, caption, MessageBoxButtons.YesNo, MessageBoxIcon.None) == DialogResult.Yes;
+
+        /// <summary>A Yes/No question: true for Yes.</summary>
+        public static bool Ask(IWin32Window owner, string text, string caption)
+        {
+            return YesNoHandler(owner, text, caption);
+        }
     }
 }

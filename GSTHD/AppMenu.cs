@@ -67,7 +67,7 @@ namespace GSTHD
         Dictionary<KnownColor, ToolStripMenuItem> LastWothColorOptions;
 
         // Relative: the current directory is the executable's (Program.Main)
-        private const string LayoutsFolder = "Layouts";
+        internal const string LayoutsFolder = "Layouts";
 
         // Not kept: Reload replaces the form's settings
         LocalSettings LocalSettings => Form.LocalSettings;
@@ -294,6 +294,22 @@ namespace GSTHD
             if (!Directory.Exists(LayoutsFolder) || !AddLayouts(Items.LoadLayout, LayoutsFolder))
                 Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("No layouts found") { Enabled = false });
 
+            Items.LoadLayout.DropDownItems.Add(new ToolStripSeparator());
+            Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Import…", null, Menu_ImportLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
+
+            CheckActiveLayout();
+        }
+
+        private void Menu_ImportLayout(object sender, EventArgs e)
+        {
+            string file;
+            // RestoreDirectory: files are read relative to the current directory, the executable's
+            using (var dialog = new OpenFileDialog { Title = "Import Layout", Filter = "Layouts (*.json)|*.json", RestoreDirectory = true })
+            {
+                if (dialog.ShowDialog(Form) != DialogResult.OK) return;
+                file = dialog.FileName;
+            }
+            Form.ImportLayout(file);
             CheckActiveLayout();
         }
 

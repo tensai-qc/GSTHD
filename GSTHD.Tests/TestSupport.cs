@@ -182,7 +182,12 @@ namespace GSTHD.Tests
         public List<string> Messages { get; } = new List<string>();
         public Layout Layout => Form.CurrentLayout;
 
+        /// <summary>Yes/No questions asked, answered with Answer.</summary>
+        public List<string> Questions { get; } = new List<string>();
+        public bool Answer { get; set; }
+
         private readonly Dialogs.ShowHandler previousHandler;
+        private readonly Dialogs.AskHandler previousAskHandler;
 
         /// <param name="beforeStart">After ActiveLayout is written: to change files the application reads at startup.</param>
         public AppSession(string activeLayout, double dpiScale, Action beforeStart = null)
@@ -194,6 +199,12 @@ namespace GSTHD.Tests
             Dpi.Scale = dpiScale;
             previousHandler = Dialogs.Handler;
             Dialogs.Handler = (owner, text, caption, icon) => Messages.Add(caption + ": " + text);
+            previousAskHandler = Dialogs.YesNoHandler;
+            Dialogs.YesNoHandler = (owner, text, caption) =>
+            {
+                Questions.Add(caption + ": " + text);
+                return Answer;
+            };
 
             Form = new TestMainForm { StartPosition = FormStartPosition.Manual, Location = OffScreen };
             Form.Show();
@@ -226,6 +237,7 @@ namespace GSTHD.Tests
             finally
             {
                 Dialogs.Handler = previousHandler;
+                Dialogs.YesNoHandler = previousAskHandler;
             }
         }
     }

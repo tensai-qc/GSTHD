@@ -202,10 +202,48 @@ namespace GSTHD
 
         public void LoadLayout(string layoutPath)
         {
+            LoadLayout(layoutPath, layoutPath, null);
+        }
+
+        /// <summary>
+        /// Copied into Layouts, replacing a file of the same name if the user agrees, then loaded. Checked first: an
+        /// invalid file is not copied.
+        /// </summary>
+        public void ImportLayout(string sourcePath)
+        {
+            string fileName = Path.GetFileName(sourcePath);
+            // Names are compared ignoring case (s10.json replaces S10.json): the existing file's name, as shown
+            string existing = Directory.Exists(AppMenu.LayoutsFolder)
+                ? Directory.GetFiles(AppMenu.LayoutsFolder, fileName).Select(Path.GetFileName)
+                    .FirstOrDefault(name => string.Equals(name, fileName, StringComparison.OrdinalIgnoreCase))
+                : null;
+            if (existing != null) fileName = existing;
+            string destination = AppMenu.LayoutsFolder + "/" + fileName;
+
+            if (string.Equals(Path.GetFullPath(sourcePath), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
+            {
+                LoadLayout(destination);
+                return;
+            }
+            if (File.Exists(destination) &&
+                !Dialogs.Ask(this, $"{fileName} already exists in Layouts. Replace it?", "Import Layout"))
+                return;
+
+            LoadLayout(sourcePath, destination, () =>
+            {
+                Directory.CreateDirectory(AppMenu.LayoutsFolder);
+                File.Copy(sourcePath, destination, true);
+            });
+        }
+
+        // readFrom: the file to load; activePath: saved as ActiveLayout. beforeShow: after the layout is checked, before
+        // it replaces the current one (cancels the load if it fails).
+        private void LoadLayout(string readFrom, string activePath, Action beforeShow)
+        {
             Layout layout;
             try
             {
-                layout = PreloadLayout(layoutPath);
+                layout = PreloadLayout(readFrom);
             }
             catch (GSTHDException ex)
             {
@@ -214,12 +252,24 @@ namespace GSTHD
                 return;
             }
 
+            try
+            {
+                beforeShow?.Invoke();
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
+            {
+                layout.Dispose();
+                LoadWarnings.Discard();
+                Dialogs.Show(this, $"Could not copy the layout into Layouts.\n\n{ex.Message}", Config.ErrorMessageTitlePrefix, MessageBoxIcon.None);
+                return;
+            }
+
             var oldLayout = ActiveLayout;
             Controls.Clear();
             ActiveLayout = layout;
             oldLayout?.Dispose();
 
-            LocalSettings.ActiveLayout = layoutPath;
+            LocalSettings.ActiveLayout = activePath;
             JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
             PostloadLayout();
             ShowLoadWarnings();
