@@ -7,7 +7,6 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows.Forms;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -177,10 +176,10 @@ namespace GSTHD
                 layout = PreloadLayout(LocalSettings.ActiveLayout);
             }
             catch (GSTHDException ex) when (
-                ex is FilesNotFoundException ||
+                ex is LayoutNotFoundException ||
                 ex is InvalidLayoutFileException)
             {
-                // opens without a layout
+                ShowWithoutLayout();
                 ShowErrorMessage(ex);
                 return;
             }
@@ -188,6 +187,15 @@ namespace GSTHD
             ActiveLayout = layout;
             PostloadLayout();
             ShowLoadWarnings();
+        }
+
+        // Otherwise set up by PostloadLayout: the bar and its menu must be usable to load a layout
+        private void ShowWithoutLayout()
+        {
+            layoutWindowSize = new Size(Dpi.Px(354), Dpi.Px(611));
+            Size = layoutWindowSize;
+            SetLocation();
+            titleBar.ApplyTheme(BackColor);
         }
 
         public void LoadLayout(string layoutPath)
@@ -198,7 +206,7 @@ namespace GSTHD
                 layout = PreloadLayout(layoutPath);
             }
             catch (GSTHDException ex) when (
-                ex is FilesNotFoundException ||
+                ex is LayoutNotFoundException ||
                 ex is InvalidLayoutFileException)
             {
                 // keeps the previous layout
@@ -225,10 +233,12 @@ namespace GSTHD
                 layout = PreloadLayout(LocalSettings.ActiveLayout);
             }
             catch (GSTHDException ex) when (
-                ex is FilesNotFoundException ||
+                ex is LayoutNotFoundException ||
                 ex is InvalidLayoutFileException)
             {
-                // keeps the previous layout
+                // The settings were reloaded: the previous layout is not kept, as at startup
+                RemoveLayout();
+                ShowWithoutLayout();
                 ShowErrorMessage(ex);
                 return;
             }
@@ -239,6 +249,19 @@ namespace GSTHD
             oldLayout?.Dispose();
             PostloadLayout();
             ShowLoadWarnings();
+        }
+
+        private void RemoveLayout()
+        {
+            if (ActiveLayout == null) return;
+
+            Controls.Clear();
+            ActiveLayout.Dispose();
+            ActiveLayout = null;
+
+            var background = BackgroundImage;
+            BackgroundImage = null;
+            background?.Dispose();
         }
 
         private LocalSettings LoadLocalSettings()
@@ -268,7 +291,7 @@ namespace GSTHD
             {
                 return fixedPath;
             }
-            else throw new FilesNotFoundException(layoutPath, fixedPath);
+            else throw new LayoutNotFoundException(layoutPath);
         }
 
         /// <summary>Missing images are collected for ShowLoadWarnings; fatal errors throw.</summary>
@@ -384,13 +407,11 @@ namespace GSTHD
 
         public void UpdateSettings()
         {
-            ActiveLayout.UpdateFromSettings();
+            ActiveLayout?.UpdateFromSettings();
         }
 
         public void Reload()
         {
-            ActiveLayout.BackgroundImage = null;
-            ControlExtensions.ClearAndDispose(ActiveLayout);
             LoadSettings();
             appMenu.ReadSettings();
             ReloadActiveLayout();
@@ -403,27 +424,9 @@ namespace GSTHD
         }
     }
 
-    public class FilesNotFoundException : GSTHDException
+    public class LayoutNotFoundException : GSTHDException
     {
-        private static string GetMessage(string[] filePaths)
-        {
-            if (filePaths.Length == 0)
-                return GenericMessage;
-
-            var sb = new StringBuilder();
-            foreach (var filePath in filePaths)
-            {
-                sb.Append($"File \"{filePath}\" not found. ");
-            }
-
-            return sb.ToString();
-        }
-
-        private static readonly string GenericMessage = $"File(s) not found.";
-
-        public FilesNotFoundException(params string[] fileNames)
-            : base(Config.LayoutFileExceptionTitle, GetMessage(fileNames)) { }
-        public FilesNotFoundException(string[] fileNames, Exception inner)
-            : base(Config.LayoutFileExceptionTitle, GetMessage(fileNames), inner) { }
+        public LayoutNotFoundException(string layoutPath)
+            : base("Layout Not Found", $"Layout not found: {layoutPath}\n\nChoose another one with Menu → Load Layout") { }
     }
 }

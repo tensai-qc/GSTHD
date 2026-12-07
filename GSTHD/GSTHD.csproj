@@ -110,7 +110,6 @@
     <Compile Include="Settings.cs" />
     <Compile Include="Barren.cs" />
     <Compile Include="Chronometer.cs" />
-    <Compile Include="ControlExtensions.cs" />
     <Compile Include="DragDropContent.cs" />
     <Compile Include="DraggableAutocheckElementBehaviour.cs" />
     <Compile Include="DraggableElementBehaviour.cs" />
