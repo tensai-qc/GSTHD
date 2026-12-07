@@ -383,7 +383,7 @@ namespace GSTHD
         }
 
         /// <summary>Missing images are collected for ShowLoadWarnings; fatal errors throw.</summary>
-        private Layout PreloadLayout(string layoutPath)
+        private Layout PreloadLayout(string layoutPath, string shownPath = null)
         {
             LoadWarnings.Begin();
             Layout layout = null;
@@ -391,7 +391,7 @@ namespace GSTHD
             {
                 var path = FixLayoutPath(layoutPath);
 
-                layout = new Layout(path);
+                layout = new Layout(path, shownPath);
                 LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
                 layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
                 return layout;
@@ -400,7 +400,38 @@ namespace GSTHD
             {
                 layout?.Dispose();
                 LoadWarnings.Discard();
+                RestoreLayoutSettings();
                 throw;
+            }
+        }
+
+        // LoadContents gave the settings the preloaded layout's: back to those of the layout shown
+        private void RestoreLayoutSettings()
+        {
+            if (ActiveLayout != null)
+                ActiveSettings.SetLayoutSettings(ActiveLayout.Settings);
+        }
+
+        /// <summary>Loaded from a temporary copy, then dropped: the problem, or null if valid.</summary>
+        /// <param name="shownPath">In messages.</param>
+        internal GSTHDException CheckLayout(byte[] layout, string shownPath)
+        {
+            string temp = Path.Combine(Path.GetTempPath(), "GSTHD-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                File.WriteAllBytes(temp, layout);
+                PreloadLayout(temp, shownPath).Dispose();
+                LoadWarnings.Discard();
+                RestoreLayoutSettings();
+                return null;
+            }
+            catch (GSTHDException ex)
+            {
+                return ex;
+            }
+            finally
+            {
+                File.Delete(temp);
             }
         }
 

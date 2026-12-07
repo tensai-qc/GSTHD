@@ -25,6 +25,7 @@ namespace GSTHD
         private const int DWMWA_USE_IMMERSIVE_DARK_MODE = 20;       // Windows 10 2004+ and Windows 11
         private const int DWMWA_WINDOW_CORNER_PREFERENCE = 33;      // Windows 11
         private const int DWMWA_BORDER_COLOR = 34;                  // Windows 11
+        private const int DWMWA_CAPTION_COLOR = 35;                 // Windows 11
 
         private const int DWMNCRP_ENABLED = 2;
         private const int DWMWCP_ROUND = 2;
@@ -69,9 +70,10 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Dark mode, and the background color for the thin border Windows 11 draws around the window.
+        /// Dark mode, and the background color for the thin border Windows 11 draws around the window (and for the
+        /// native caption of a dialog).
         /// </summary>
-        public static void ApplyTheme(Form form, Color background)
+        public static void ApplyTheme(Form form, Color background, bool caption = false)
         {
             if (!form.IsHandleCreated) return;
 
@@ -84,6 +86,8 @@ namespace GSTHD
                 // No effect (and no error) before Windows 11
                 int border = ToColorRef(background);
                 DwmSetWindowAttribute(form.Handle, DWMWA_BORDER_COLOR, ref border, sizeof(int));
+                if (caption)
+                    DwmSetWindowAttribute(form.Handle, DWMWA_CAPTION_COLOR, ref border, sizeof(int));
             }
             catch (DllNotFoundException) { }
             catch (EntryPointNotFoundException) { }

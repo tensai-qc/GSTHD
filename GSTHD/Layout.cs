@@ -25,14 +25,15 @@ namespace GSTHD
 
         private LayoutScale Scaling => new LayoutScale(UserScale, Dpi.Scale);
 
-        public Layout(string filePath)
+        /// <param name="shownPath">In messages, instead of filePath (a temporary copy).</param>
+        public Layout(string filePath, string shownPath = null)
         {
             DoubleBuffered = true;
             ListUpdatables = new List<IUpdatableFromSettings>();
-            FilePath = filePath;
+            FilePath = shownPath ?? filePath;
             try
             {
-                Json = JObject.Parse(File.ReadAllText(FilePath));
+                Json = JObject.Parse(File.ReadAllText(filePath));
             }
             catch (JsonReaderException ex)
             {

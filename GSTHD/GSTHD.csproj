@@ -101,6 +101,7 @@
       <SubType>Component</SubType>
     </Compile>
     <Compile Include="Dialogs.cs" />
+    <Compile Include="DownloadLayoutForm.cs" />
     <Compile Include="Dpi.cs" />
     <Compile Include="GSTHDException.cs" />
     <Compile Include="ImageCache.cs" />
@@ -114,6 +115,8 @@
     <Compile Include="DraggableAutocheckElementBehaviour.cs" />
     <Compile Include="DraggableElementBehaviour.cs" />
     <Compile Include="LayoutElements.cs" />
+    <Compile Include="LayoutDownloader.cs" />
+    <Compile Include="LayoutRepository.cs" />
     <Compile Include="LabelExtended.cs">
       <SubType>Component</SubType>
     </Compile>

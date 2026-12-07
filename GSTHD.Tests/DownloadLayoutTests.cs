@@ -1,0 +1,267 @@
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+using NUnit.Framework;
+
+namespace GSTHD.Tests
+{
+    /// <summary>The repository as a folder, as GitHub serves it: no network in the tests.</summary>
+    class FolderLayoutRepository : ILayoutRepository
+    {
+        private readonly string folder;
+        public bool Unreachable;
+
+        public FolderLayoutRepository(string folder)
+        {
+            this.folder = folder;
+        }
+
+        public Task<byte[]> GetAsync(string path)
+        {
+            if (Unreachable) throw new WebException("No connection");
+            string file = Path.Combine(folder, path.Replace('/', '\\'));
+            return Task.FromResult(File.Exists(file) ? File.ReadAllBytes(file) : null);
+        }
+    }
+
+    /// <summary>Menu → Load Layout → Download…, without the window: the list, then one layout and its sometimes hints.</summary>
+    [TestFixture]
+    public class DownloadLayoutTests
+    {
+        private const string StartLayout = "__test_download_start.json";
+        private const string LayoutPath = "Layouts/__test_download/Test.json";
+        private const string HintsName = "Hints/__test_download";
+
+        static string Root => TestFolder.Root;
+        static string RepoFolder => Path.Combine(Root, "__test_download_repo");
+        static string Local(string path) => Path.Combine(Root, path.Replace('/', '\\'));
+
+        static string LayoutText(int width, string sometimes = HintsName) =>
+            new JObject { ["Sometimes"] = sometimes, ["AppSize"] = new JObject { ["Width"] = width, ["Height"] = 200 } }.ToString();
+
+        static string HintsText(string hint) => new JObject { ["Hints"] = new JArray(hint) }.ToString();
+
+        static void WriteRepo(string path, string text)
+        {
+            string file = Path.Combine(RepoFolder, path.Replace('/', '\\'));
+            Directory.CreateDirectory(Path.GetDirectoryName(file));
+            File.WriteAllText(file, text);
+        }
+
+        static void WriteIndex(params string[] paths)
+        {
+            WriteRepo("index.json", new JObject { ["version"] = 1, ["layouts"] = new JArray(paths.Select(p => new JObject { ["path"] = p })) }.ToString());
+        }
+
+        static void WriteLocal(string path, string text)
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Local(path)));
+            File.WriteAllText(Local(path), text);
+        }
+
+        /// <summary>Starts on a small layout, the repository being RepoFolder; the test files are removed afterwards.</summary>
+        static void WithSession(bool answer, Action<AppSession, FolderLayoutRepository, List<string>> test)
+        {
+            var previous = LayoutDownloader.Repository;
+            var repository = new FolderLayoutRepository(RepoFolder);
+            File.WriteAllText(Path.Combine(Root, StartLayout), new JObject { ["AppSize"] = new JObject { ["Width"] = 300, ["Height"] = 200 } }.ToString());
+            var problems = new List<string>();
+            try
+            {
+                LayoutDownloader.Repository = repository;
+                using (var session = new AppSession(StartLayout, 1.0) { Answer = answer })
+                {
+                    if (session.Layout == null)
+                        Assert.Fail("The starting layout did not load: " + string.Join(" | ", session.Messages));
+                    test(session, repository, problems);
+                }
+            }
+            finally
+            {
+                LayoutDownloader.Repository = previous;
+                File.Delete(Path.Combine(Root, StartLayout));
+                if (Directory.Exists(RepoFolder)) Directory.Delete(RepoFolder, true);
+                if (Directory.Exists(Local("Layouts/__test_download"))) Directory.Delete(Local("Layouts/__test_download"), true);
+                File.Delete(Local(HintsName + ".json"));
+            }
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
+        }
+
+        static bool Download(AppSession session)
+        {
+            bool loaded = new LayoutDownloader(session.Form).DownloadAsync(LayoutPath, session.Form).GetAwaiter().GetResult();
+            AppSession.Pump();
+            return loaded;
+        }
+
+        static void CheckLoaded(AppSession session, bool loaded, List<string> problems, int width)
+        {
+            if (!loaded || session.Layout == null || session.Layout.Settings.Width != width)
+                problems.Add($"The downloaded layout (width {width}) should be shown. Messages: " + string.Join(" | ", session.Messages));
+            if (session.Form.LocalSettings.ActiveLayout != LayoutPath)
+                problems.Add($"The active layout should be \"{LayoutPath}\", it is \"{session.Form.LocalSettings.ActiveLayout}\".");
+        }
+
+        static void CheckFile(string path, string expected, string what, List<string> problems)
+        {
+            if (!File.Exists(Local(path)))
+                problems.Add($"{what}: {path} is missing.");
+            else if (File.ReadAllText(Local(path)) != expected)
+                problems.Add($"{what}: {path} does not have the expected contents.");
+        }
+
+        [Test]
+        public void ListKeepsOnlyLayoutsInsideTheInstall()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteIndex("Layouts/Tensai/S9.json", "Layouts/Tensai/S10.json", "Layouts/A.json",
+                    "../evil.json", "Layouts/../settings.json", "C:/evil.json", "Hints/x.json", "Layouts/x.txt", "Layouts\\x.json");
+                var list = LayoutDownloader.ListAsync().GetAwaiter().GetResult();
+                var expected = new[] { "Layouts/A.json", "Layouts/Tensai/S9.json", "Layouts/Tensai/S10.json" };
+                if (!list.SequenceEqual(expected))
+                    problems.Add($"Expected {string.Join(", ", expected)}, got {string.Join(", ", list)}.");
+                if (LayoutDownloader.DisplayName("Layouts/Tensai/S10.json") != "Tensai/S10")
+                    problems.Add("The name shown for Layouts/Tensai/S10.json should be Tensai/S10.");
+            });
+        }
+
+        [TestCase(false, "{ \"version\": 2, \"layouts\": [] }", "This list of layouts needs a newer version of GSTHD.")]
+        [TestCase(true, null, "Could not get the list of layouts. Check your connection.")]
+        [TestCase(false, null, "The list of layouts was not found.")]
+        [TestCase(false, "oops", "The list of layouts is invalid.")]
+        public void ListProblems(bool unreachable, string index, string expected)
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                Directory.CreateDirectory(RepoFolder);
+                if (index != null) WriteRepo("index.json", index);
+                repository.Unreachable = unreachable;
+                try
+                {
+                    LayoutDownloader.ListAsync().GetAwaiter().GetResult();
+                    problems.Add($"Expected \"{expected}\", the list was read.");
+                }
+                catch (DownloadException ex)
+                {
+                    if (ex.Message != expected) problems.Add($"Expected \"{expected}\", got \"{ex.Message}\".");
+                }
+            });
+        }
+
+        [Test]
+        public void NewLayoutWithItsHints()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, LayoutText(320));
+                WriteRepo(HintsName + ".json", HintsText("A"));
+                bool loaded = Download(session);
+                CheckLoaded(session, loaded, problems, 320);
+                CheckFile(LayoutPath, LayoutText(320), "Layout", problems);
+                CheckFile(HintsName + ".json", HintsText("A"), "Sometimes hints", problems);
+                if (session.Questions.Count > 0) problems.Add("No question expected, got: " + string.Join(" | ", session.Questions));
+            });
+        }
+
+        [Test]
+        public void SameFilesNoQuestion()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, LayoutText(320));
+                WriteRepo(HintsName + ".json", HintsText("A"));
+                // Same contents, other formatting
+                WriteLocal(LayoutPath, JObject.Parse(LayoutText(320)).ToString(Newtonsoft.Json.Formatting.None));
+                WriteLocal(HintsName + ".json", JObject.Parse(HintsText("A")).ToString(Newtonsoft.Json.Formatting.None));
+                bool loaded = Download(session);
+                CheckLoaded(session, loaded, problems, 320);
+                if (session.Questions.Count > 0) problems.Add("Same contents: no question expected, got: " + string.Join(" | ", session.Questions));
+            });
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void DifferentHintsAsked(bool replace)
+        {
+            WithSession(replace, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, LayoutText(320));
+                WriteRepo(HintsName + ".json", HintsText("A"));
+                WriteLocal(HintsName + ".json", HintsText("Mine"));
+                bool loaded = Download(session);
+                CheckLoaded(session, loaded, problems, 320);
+                string question = $"Your sometimes hints list {HintsName}.json is different from the downloaded one. Replace it?";
+                if (session.Questions.Count != 1 || !session.Questions[0].Contains(question))
+                    problems.Add($"Expected the question \"{question}\", got: " + string.Join(" | ", session.Questions));
+                CheckFile(HintsName + ".json", replace ? HintsText("A") : HintsText("Mine"),
+                    replace ? "Answered Yes" : "Answered No", problems);
+            });
+        }
+
+        [Test]
+        public void DifferentLayoutKept()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, LayoutText(320));
+                WriteLocal(LayoutPath, LayoutText(340));
+                bool loaded = Download(session);
+                if (loaded || session.Layout.Settings.Width != 300)
+                    problems.Add("Answered No to replacing the layout: the previous layout should stay.");
+                if (session.Questions.Count != 1 || !session.Questions[0].Contains("Test.json already exists in Layouts/__test_download. Replace it?"))
+                    problems.Add("Expected the question \"Test.json already exists in Layouts/__test_download. Replace it?\", got: " + string.Join(" | ", session.Questions));
+                CheckFile(LayoutPath, LayoutText(340), "Answered No", problems);
+            });
+        }
+
+        [Test]
+        public void InvalidLayoutNotWritten()
+        {
+            WithSession(true, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, "{ oops");
+                bool loaded = Download(session);
+                if (loaded || session.Layout.Settings.Width != 300)
+                    problems.Add("An invalid layout was loaded.");
+                if (File.Exists(Local(LayoutPath)))
+                    problems.Add("An invalid layout was written into the install.");
+                if (session.Messages.Count != 1 || !session.Messages[0].Contains("Invalid layout: " + LayoutPath))
+                    problems.Add($"Expected one \"Invalid layout: {LayoutPath}\" message, got: " + string.Join(" | ", session.Messages));
+            });
+        }
+
+        [Test]
+        public void SometimesOutsideHintsIgnored()
+        {
+            WithSession(true, (session, repository, problems) =>
+            {
+                string settings = File.ReadAllText(Local("settings.json"));
+                WriteRepo(LayoutPath, LayoutText(320, "settings"));
+                WriteRepo("settings.json", "{ \"ActiveLayout\": \"evil\" }");
+                bool loaded = Download(session);
+                CheckLoaded(session, loaded, problems, 320);
+                if (File.ReadAllText(Local("settings.json")).Contains("evil"))
+                    problems.Add("A layout's \"Sometimes\" made the download overwrite settings.json.");
+            });
+        }
+
+        [Test]
+        public void Unreachable()
+        {
+            WithSession(true, (session, repository, problems) =>
+            {
+                repository.Unreachable = true;
+                bool loaded = Download(session);
+                if (loaded || session.Layout.Settings.Width != 300)
+                    problems.Add("Nothing should be loaded without a connection.");
+                if (session.Messages.Count != 1 || !session.Messages[0].Contains("Could not download __test_download/Test. Check your connection."))
+                    problems.Add("Expected \"Could not download __test_download/Test. Check your connection.\", got: " + string.Join(" | ", session.Messages));
+            });
+        }
+    }
+}

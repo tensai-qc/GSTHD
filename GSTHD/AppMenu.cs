@@ -287,6 +287,8 @@ namespace GSTHD
         [DllImport("shlwapi.dll", CharSet = CharSet.Unicode)]
         private static extern int StrCmpLogicalW(string a, string b);
 
+        internal static int CompareNames(string a, string b) => StrCmpLogicalW(a, b);
+
         private void FillLayoutList()
         {
             Items.LoadLayout.DropDownItems.Clear();
@@ -296,6 +298,7 @@ namespace GSTHD
 
             Items.LoadLayout.DropDownItems.Add(new ToolStripSeparator());
             Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Import…", null, Menu_ImportLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
+            Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Download…", null, Menu_DownloadLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
 
             CheckActiveLayout();
         }
@@ -310,6 +313,13 @@ namespace GSTHD
                 file = dialog.FileName;
             }
             Form.ImportLayout(file);
+            CheckActiveLayout();
+        }
+
+        private void Menu_DownloadLayout(object sender, EventArgs e)
+        {
+            using (var dialog = new DownloadLayoutForm(Form))
+                dialog.ShowDialog(Form);
             CheckActiveLayout();
         }
 
