@@ -6,6 +6,6 @@ namespace GSTHD
     {
         public static readonly string ErrorMessageTitlePrefix = "GSTHD Error";
 
-        public static readonly string LayoutFileExceptionTitle = "Layout File Exception";
+        public static readonly string LayoutFileExceptionTitle = "Invalid Layout";
     }
 }

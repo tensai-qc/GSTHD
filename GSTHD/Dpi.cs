@@ -54,12 +54,6 @@ namespace GSTHD
             return new Font(familyName, LayoutFontPixels(points), style, GraphicsUnit.Pixel);
         }
 
-        /// <summary>Same as CreateFont(string, ...), but throws if the font family is not installed.</summary>
-        public static Font CreateFont(FontFamily family, float points, FontStyle style)
-        {
-            return new Font(family, LayoutFontPixels(points), style, GraphicsUnit.Pixel);
-        }
-
         /// <summary>
         /// For a text that is one of known texts (place names): the largest size, at most the scaled one, at which
         /// none is wider than its 100 % width × the scale. Letter widths are rounded to whole pixels, so scaling the

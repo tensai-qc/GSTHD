@@ -36,7 +36,7 @@ namespace GSTHD
             }
             catch (JsonReaderException ex)
             {
-                throw new InvalidLayoutFileException(FilePath, "invalid JSON, or not a JSON file", ex);
+                throw new InvalidLayoutFileException(FilePath, ex.LineNumber > 0 ? $"Not valid JSON (line {ex.LineNumber})" : "Not valid JSON", ex);
             }
             LoadSettings();
             SetSizeFromSettings();
@@ -78,27 +78,26 @@ namespace GSTHD
 
         private void LoadSettings()
         {
-            JToken settingsToken;
-            if (Json.ContainsKey("LayoutSettings"))
+            string key = Json.ContainsKey("LayoutSettings") ? "LayoutSettings" : Json.ContainsKey("AppSize") ? "AppSize" : null;
+            if (key == null)
+                throw new InvalidLayoutFileException(FilePath, "No LayoutSettings section");
+
+            JToken settingsToken = Json.GetValue(key);
+            try
             {
-                settingsToken = Json.GetValue("LayoutSettings");
+                Settings = settingsToken.ToObject<LayoutSettings>();
             }
-            else if (Json.ContainsKey("AppSize"))
+            catch (Exception ex) when (IsInvalidValue(ex))
             {
-                settingsToken = Json.GetValue("AppSize");
+                throw InvalidElement(key, settingsToken, ex);
             }
-            else
-            {
-                throw new InvalidLayoutFileException(FilePath, "no LayoutSettings section");
-            }
-            Settings = JsonConvert.DeserializeObject<LayoutSettings>(settingsToken.ToString());
         }
 
         private void SetSizeFromSettings()
         {
             if (Settings.Width == 0 || Settings.Height == 0)
             {
-                throw new InvalidLayoutFileException(FilePath, "invalid size");
+                throw new InvalidLayoutFileException(FilePath, "LayoutSettings: Width and Height are required");
             }
             Size = new Size(Math.Max(144, Scaling.Dim(Settings.Width)), Math.Max(80, Scaling.Dim(Settings.Height)));
         }
@@ -159,7 +158,7 @@ namespace GSTHD
                                 Text = obj.Text,
                                 Left = obj.X,
                                 Top = obj.Y,
-                                Font = Dpi.CreateFont(new FontFamily(obj.FontName), obj.FontSize, obj.FontStyle),
+                                Font = Dpi.CreateFont(obj.FontName, obj.FontSize, obj.FontStyle),
                                 ForeColor = obj.FontColor,
                                 BackColor = Color.Transparent,
                                 AutoSize = true,
@@ -266,15 +265,47 @@ namespace GSTHD
         private IEnumerable<T> Elements<T>(KeyValuePair<string, JToken> category, Settings settings, Action<T> complete = null)
             where T : LayoutElement
         {
+            if (!(category.Value is JArray elements))
+                throw new InvalidLayoutFileException(FilePath, $"{category.Key}: invalid format");
+
             var scale = Scaling;
-            foreach (var element in category.Value)
+            foreach (var element in elements)
             {
-                var obj = settings.WithDefaults(category.Key, (JObject)element).ToObject<T>();
+                string name = (element as JObject)?["Name"]?.Type == JTokenType.String ? (string)element["Name"] : category.Key;
+                JToken merged = element;
+                T obj;
+                try
+                {
+                    merged = settings.WithDefaults(category.Key, (JObject)element);
+                    obj = merged.ToObject<T>();
+                }
+                catch (Exception ex) when (IsInvalidValue(ex))
+                {
+                    var own = element is JObject written ? GSTHD.Settings.WithCurrentNames(category.Key, written) : null;
+                    throw InvalidElement(name, merged, ex, own);
+                }
                 complete?.Invoke(obj);
                 obj.Scale(scale);
                 if (obj.Visible)
                     yield return obj;
             }
+        }
+
+        private static bool IsInvalidValue(Exception ex)
+        {
+            return ex is JsonException || ex is InvalidCastException || ex is FormatException || ex is ArgumentException;
+        }
+
+        // "Sticks: invalid X ("abc")": the value found by the path Json.NET gives. own: the element as written, to tell
+        // a value that comes from a Default section (layout or settings.json)
+        private InvalidLayoutFileException InvalidElement(string name, JToken element, Exception ex, JObject own = null)
+        {
+            string path = (ex as JsonSerializationException)?.Path ?? (ex as JsonReaderException)?.Path;
+            JToken value = string.IsNullOrEmpty(path) ? null : element.SelectToken(path);
+            string problem = value == null ? "invalid format" : $"invalid {path} ({value.ToString(Formatting.None)})";
+            if (value != null && own != null && own.SelectToken(path) == null)
+                problem += ", from a Default section";
+            return new InvalidLayoutFileException(FilePath, $"{name}: {problem}", ex);
         }
 
         private void AddPanel(PanelWothBarren panel)
@@ -306,21 +337,10 @@ namespace GSTHD
 
     public class InvalidLayoutFileException : GSTHDException
     {
-        private static string GetMessagePrefix(string filePath)
-        {
-            return $"Provided file \"{filePath}\" is not a valid layout file";
-        }
+        public InvalidLayoutFileException(string filePath, string problem, Exception inner = null)
+            : base(Config.LayoutFileExceptionTitle, $"Invalid layout: {filePath}\n\n{problem}", inner) { }
 
-        private static readonly string GenericMessagePrefix = $"Provided file is not a valid layout file";
-
-        public InvalidLayoutFileException(string fileName, string message)
-            : base(Config.LayoutFileExceptionTitle, $"{GetMessagePrefix(fileName)}: {message}.") { }
-        public InvalidLayoutFileException(string fileName, string message, Exception inner)
-            : base(Config.LayoutFileExceptionTitle, $"{GetMessagePrefix(fileName)}: {message}.", inner) { }
-
-        public InvalidLayoutFileException(string message)
-            : base(Config.LayoutFileExceptionTitle, $"{GenericMessagePrefix}: {message}.") { }
-        public InvalidLayoutFileException(string message, Exception inner)
-            : base(Config.LayoutFileExceptionTitle, $"{GenericMessagePrefix}: {message}.", inner) { }
+        public InvalidLayoutFileException(string problem)
+            : base(Config.LayoutFileExceptionTitle, $"Invalid layout\n\n{problem}") { }
     }
 }

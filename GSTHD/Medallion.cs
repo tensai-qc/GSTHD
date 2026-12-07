@@ -51,7 +51,7 @@ namespace GSTHD
 
             SelectedDungeon = new TransparentLabel
             {
-                Font = Dpi.CreateFont(new FontFamily(data.Label.FontName), data.Label.FontSize.Value, data.Label.FontStyle.Value),
+                Font = Dpi.CreateFont(data.Label.FontName,data.Label.FontSize.Value, data.Label.FontStyle.Value),
                 Text = DungeonNames[DefaultDungeonIndex],
                 BackColor = Color.Transparent,
                 ForeColor = Color.White,

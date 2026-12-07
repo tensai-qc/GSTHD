@@ -184,10 +184,12 @@ namespace GSTHD.Tests
 
         private readonly Dialogs.ShowHandler previousHandler;
 
-        public AppSession(string activeLayout, double dpiScale)
+        /// <param name="beforeStart">After ActiveLayout is written: to change files the application reads at startup.</param>
+        public AppSession(string activeLayout, double dpiScale, Action beforeStart = null)
         {
             string root = TestFolder.Root;
             SetActiveLayout(Path.Combine(root, "settings.json"), activeLayout);
+            beforeStart?.Invoke();
 
             Dpi.Scale = dpiScale;
             previousHandler = Dialogs.Handler;

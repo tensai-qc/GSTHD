@@ -13,7 +13,7 @@ namespace GSTHD
         }
 
         public GSTHDException(string title, string message, Exception inner)
-            : base($"{message}\n\nDetails: {inner.Message}", inner)
+            : base(message, inner)
         {
             Title = title;
         }

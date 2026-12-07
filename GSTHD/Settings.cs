@@ -99,7 +99,7 @@ namespace GSTHD
         };
 
         // Renamed before merging, so that a layer's new name replaces another layer's former one
-        private static JObject WithCurrentNames(string category, JObject obj)
+        internal static JObject WithCurrentNames(string category, JObject obj)
         {
             if (!FormerNames.TryGetValue(category, out var names)) return obj;
 

@@ -1,4 +1,5 @@
 ﻿using GSTHD.Util;
+using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,6 @@ namespace GSTHD
     public partial class MainForm : Form
     {
         readonly Dictionary<string, string> ListPlacesWithTag = new Dictionary<string, string>();
-        readonly SortedSet<string> ListPlaces = new SortedSet<string>();
         readonly SortedSet<string> ListSometimesHintsSuggestions = new SortedSet<string>();
 
         AppMenu appMenu;
@@ -66,8 +66,12 @@ namespace GSTHD
 
         private void LoadSettings()
         {
-            LocalSettings = LoadLocalSettings();
+            var problems = new List<string>();
+            LoadPlaces(problems);
+            LocalSettings = ReadLocalSettings(problems);
             ActiveSettings = new Settings(LocalSettings);
+            if (problems.Count > 0)
+                Dialogs.Show(null, string.Join("\n\n", problems), Config.ErrorMessageTitlePrefix, MessageBoxIcon.None);
         }
 
         private void LoadMenu()
@@ -175,9 +179,7 @@ namespace GSTHD
             {
                 layout = PreloadLayout(LocalSettings.ActiveLayout);
             }
-            catch (GSTHDException ex) when (
-                ex is LayoutNotFoundException ||
-                ex is InvalidLayoutFileException)
+            catch (GSTHDException ex)
             {
                 ShowWithoutLayout();
                 ShowErrorMessage(ex);
@@ -205,9 +207,7 @@ namespace GSTHD
             {
                 layout = PreloadLayout(layoutPath);
             }
-            catch (GSTHDException ex) when (
-                ex is LayoutNotFoundException ||
-                ex is InvalidLayoutFileException)
+            catch (GSTHDException ex)
             {
                 // keeps the previous layout
                 ShowErrorMessage(ex);
@@ -232,9 +232,7 @@ namespace GSTHD
             {
                 layout = PreloadLayout(LocalSettings.ActiveLayout);
             }
-            catch (GSTHDException ex) when (
-                ex is LayoutNotFoundException ||
-                ex is InvalidLayoutFileException)
+            catch (GSTHDException ex)
             {
                 // The settings were reloaded: the previous layout is not kept, as at startup
                 RemoveLayout();
@@ -264,23 +262,63 @@ namespace GSTHD
             background?.Dispose();
         }
 
-        private LocalSettings LoadLocalSettings()
+        private const string PlacesFile = "oot_places.json";
+
+        // Without it, the WotH/Barren panels have no suggestions
+        private void LoadPlaces(List<string> problems)
         {
-            ListPlaces.Clear();
-            ListPlaces.Add("");
             ListPlacesWithTag.Clear();
-            JObject json_places = JObject.Parse(File.ReadAllText(@"oot_places.json"));
-            foreach (var property in json_places)
+            try
             {
-                ListPlaces.Add(property.Key.ToString());
-                ListPlacesWithTag.Add(property.Key, property.Value.ToString());
+                foreach (var property in JObject.Parse(File.ReadAllText(PlacesFile)))
+                    ListPlacesWithTag.Add(property.Key, property.Value.ToString());
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonReaderException)
+            {
+                ListPlacesWithTag.Clear();
+                string problem = ex is FileNotFoundException ? "File not found" : "Invalid file";
+                problems.Add($"{problem}: {PlacesFile}\nThe WotH and Barren panels won't suggest places.");
+            }
+        }
+
+        // Missing: created. Not valid JSON: the defaults. A wrong value: that value's default. Saved over at the next
+        // change of layout or setting.
+        private static LocalSettings ReadLocalSettings(List<string> problems)
+        {
+            string file = LocalSettings.LocalSettingsFileName;
+            if (!File.Exists(file))
+                return JsonIO.Read<LocalSettings>(file);
+
+            JToken json;
+            try
+            {
+                json = JToken.Parse(File.ReadAllText(file));
+            }
+            catch (JsonReaderException ex)
+            {
+                string line = ex.LineNumber > 0 ? $" (line {ex.LineNumber})" : "";
+                problems.Add($"Invalid file: {file}{line}\nDefault settings are used.");
+                return new LocalSettings();
             }
 
-            return JsonIO.Read<LocalSettings>(LocalSettings.LocalSettingsFileName);
+            var serializer = JsonSerializer.CreateDefault();
+            serializer.Error += (sender, e) =>
+            {
+                string path = e.ErrorContext.Path;
+                JToken value = string.IsNullOrEmpty(path) ? null : json.SelectToken(path);
+                problems.Add(value == null
+                    ? $"Invalid file: {file}\nDefault settings are used."
+                    : $"{file}: invalid {path} ({value.ToString(Formatting.None)})\nThe default value is used.");
+                e.ErrorContext.Handled = true;
+            };
+            return json.ToObject<LocalSettings>(serializer) ?? new LocalSettings();
         }
 
         private string FixLayoutPath(string layoutPath)
         {
+            if (string.IsNullOrWhiteSpace(layoutPath))
+                throw new NoLayoutException();
+
             if (File.Exists(layoutPath))
             {
                 return layoutPath;
@@ -298,17 +336,19 @@ namespace GSTHD
         private Layout PreloadLayout(string layoutPath)
         {
             LoadWarnings.Begin();
+            Layout layout = null;
             try
             {
                 var path = FixLayoutPath(layoutPath);
 
-                var layout = new Layout(path);
+                layout = new Layout(path);
                 LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
                 layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
                 return layout;
             }
             catch
             {
+                layout?.Dispose();
                 LoadWarnings.Discard();
                 throw;
             }
@@ -422,6 +462,12 @@ namespace GSTHD
         {
             Dialogs.Show(null, ex.Message, $"{Config.ErrorMessageTitlePrefix}: {ex.Title}", MessageBoxIcon.None);
         }
+    }
+
+    public class NoLayoutException : GSTHDException
+    {
+        public NoLayoutException()
+            : base("No Layout", "Choose a layout with Menu → Load Layout") { }
     }
 
     public class LayoutNotFoundException : GSTHDException
