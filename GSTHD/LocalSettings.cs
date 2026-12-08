@@ -43,7 +43,7 @@ namespace GSTHD
             DefaultValue = 0,
             Wraparound = true,
             FontName = "Consolas",
-            FontSize = 8,
+            FontSize = TextSize.Points(8),
             FontStyle = FontStyle.Bold,
         };
     }

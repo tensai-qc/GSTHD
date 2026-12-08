@@ -49,22 +49,24 @@ namespace GSTHD
         /// the actual DPI (8 pt: 13 px at 120 DPI), small text is smaller than the layout expects: rounded at 96 DPI,
         /// then scaled (11 px × 1.25: 14 px).
         /// </summary>
-        public static Font CreateFont(string familyName, float points, FontStyle style)
+        public static Font CreateFont(string familyName, TextSize size, FontStyle style)
         {
-            return new Font(familyName, LayoutFontPixels(points), style, GraphicsUnit.Pixel);
+            return new Font(familyName, LayoutFontPixels(size), style, GraphicsUnit.Pixel);
         }
 
         /// <summary>
         /// For a text that is one of known texts (place names): the largest size, at most the scaled one, at which
-        /// none is wider than its 100 % width × the scale. Letter widths are rounded to whole pixels, so scaling the
-        /// size alone makes a text wider than the scale (Gerudo Training Grounds: 194 px at 15 px, 395 px at 30 px).
+        /// none is wider than its 100 % width × the scale (the layout's and the display's). Letter widths and sizes
+        /// are rounded to whole pixels, so scaling the size alone can make a text wider than the scale (Gerudo
+        /// Training Grounds: 194 px at 15 px, 395 px at 30 px).
         /// </summary>
-        public static Font CreateFittedFont(string familyName, float points, FontStyle style, IEnumerable<string> texts)
+        public static Font CreateFittedFont(string familyName, TextSize size, FontStyle style, IEnumerable<string> texts)
         {
-            if (Scale <= 1)
-                return CreateFont(familyName, points, style);
+            double scale = size.Factor * Scale;
+            if (scale == 1)
+                return CreateFont(familyName, size, style);
 
-            double pixelsAt96 = Math.Round(points * 96 / 72);
+            double pixelsAt96 = Math.Max(1, Math.Round(size.Unscaled.PixelsAt96));
             var designed = new List<KeyValuePair<string, int>>();
             using (var font = PixelFont(familyName, pixelsAt96, style))
             {
@@ -72,14 +74,14 @@ namespace GSTHD
                     designed.Add(new KeyValuePair<string, int>(text, TextWidth(text, font)));
             }
             if (designed.Count == 0)
-                return CreateFont(familyName, points, style);
+                return CreateFont(familyName, size, style);
 
             // The widest texts at 100 % are the ones to check (rounding can swap close ones)
             var widest = designed.OrderByDescending(d => d.Value).Take(5).ToList();
-            for (double pixels = Math.Max(1, Math.Round(pixelsAt96 * Scale)); pixels > 1; pixels--)
+            for (double pixels = Math.Max(1, Math.Round(size.PixelsAt96 * Scale)); pixels > 1; pixels--)
             {
                 var font = PixelFont(familyName, pixels, style);
-                if (widest.All(d => TextWidth(d.Key, font) <= d.Value * Scale))
+                if (widest.All(d => TextWidth(d.Key, font) <= d.Value * scale))
                     return font;
                 font.Dispose();
             }
@@ -98,10 +100,9 @@ namespace GSTHD
             return new Font(familyName, (float)(pixels - 0.01), style, GraphicsUnit.Pixel);
         }
 
-        private static float LayoutFontPixels(float points)
+        private static float LayoutFontPixels(TextSize size)
         {
-            double pixelsAt96 = Math.Round(points * 96 / 72);
-            double pixels = Math.Max(1, Math.Round(pixelsAt96 * Scale));
+            double pixels = Math.Max(1, Math.Round(size.PixelsAt96 * Scale));
 
             // A hair under the size: to draw text (TextRenderer), WinForms converts pixels to points and back at the
             // display's DPI, rounding up. At 120 DPI, the float error of that round trip makes a third of the sizes

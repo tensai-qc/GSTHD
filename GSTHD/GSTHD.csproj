@@ -117,6 +117,7 @@
     <Compile Include="LayoutElements.cs" />
     <Compile Include="LayoutDownloader.cs" />
     <Compile Include="LayoutRepository.cs" />
+    <Compile Include="TextSize.cs" />
     <Compile Include="LabelExtended.cs">
       <SubType>Component</SubType>
     </Compile>

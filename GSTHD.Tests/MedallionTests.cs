@@ -50,9 +50,10 @@ namespace GSTHD.Tests
             return medallion;
         }
 
-        [TestCase(100)]
-        [TestCase(50)]
-        public void DefaultFontSizeFollowsLayoutScale(int layoutScale)
+        // 8 pt: 11 px at 100 %
+        [TestCase(100, 11)]
+        [TestCase(50, 6)]
+        public void DefaultFontSizeFollowsLayoutScale(int layoutScale, int expectedPixels)
         {
             WithSettings(
                 settings => settings["DefaultDungeonNames"] = new JObject
@@ -69,13 +70,9 @@ namespace GSTHD.Tests
                     using (var session = new AppSession(layout, 1.0))
                     {
                         var label = FindMedallion(session).SelectedDungeon;
-                        int expectedSize = (int)System.Math.Round(8 * layoutScale / 100.0);
-                        using (var expected = Dpi.CreateFont("Consolas", expectedSize, FontStyle.Bold))
-                        {
-                            Assert.That(label.Font.Size, Is.EqualTo(expected.Size).Within(0.01),
-                                $"At Scale {layoutScale}, the dungeon name's font should be the size {expectedSize} font " +
-                                $"(settings.json's size 8 × {layoutScale} %), it is {label.Font.Size} instead.");
-                        }
+                        Assert.That(label.Font.Size, Is.EqualTo(expectedPixels).Within(0.02),
+                            $"At Scale {layoutScale}, the dungeon name's font should be {expectedPixels} pixels " +
+                            $"(settings.json's size 8 × {layoutScale} %), it is {label.Font.Size} instead.");
                     }
                 });
         }

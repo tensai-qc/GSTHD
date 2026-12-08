@@ -21,8 +21,8 @@ namespace GSTHD
         public int Dim(int v) => v <= 0 ? v : Math.Max(1, Pos(v));
         public Size Dim(Size s) => new Size(Dim(s.Width), Dim(s.Height));
 
-        // Points already follow the display DPI
-        public int FontDim(int v) => v <= 0 ? v : Math.Max(1, (int)Math.Round(v * userScale));
+        // The display DPI is applied when the font is created (Dpi.CreateFont)
+        public TextSize Font(TextSize v) => v.Scaled(userScale);
     }
 
     public abstract class LayoutElement
@@ -42,7 +42,7 @@ namespace GSTHD
     public class GenericLabel : LayoutElement
     {
         public string Text { get; set; }
-        public int FontSize { get; set; }
+        public TextSize FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
         public Color FontColor { get; set; }
@@ -50,14 +50,14 @@ namespace GSTHD
         public override void Scale(LayoutScale s)
         {
             base.Scale(s);
-            FontSize = s.FontDim(FontSize);
+            FontSize = s.Font(FontSize);
         }
     }
 
     public class GenericTextBox : LayoutElement
     {
         public Color BackColor { get; set; }
-        public int FontSize { get; set; }
+        public TextSize FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle FontStyle { get; set; }
         public Color FontColor { get; set; }
@@ -71,7 +71,7 @@ namespace GSTHD
             base.Scale(s);
             Width = s.Dim(Width);
             Height = s.Dim(Height);
-            FontSize = s.FontDim(FontSize);
+            FontSize = s.Font(FontSize);
             TextPadding = s.Dim(TextPadding);
         }
     }
@@ -102,7 +102,7 @@ namespace GSTHD
         public int[] Steps { get; set; }
         public bool HideMin { get; set; }
         public string FontName { get; set; }
-        public int FontSize { get; set; }
+        public TextSize FontSize { get; set; }
         public FontStyle FontStyle { get; set; }
         public Color FontColor { get; set; }
         public Color CountMaxFontColor { get; set; }
@@ -117,7 +117,7 @@ namespace GSTHD
         {
             base.Scale(s);
             CountPosition = s.Pos(CountPosition);
-            FontSize = s.FontDim(FontSize);
+            FontSize = s.Font(FontSize);
         }
     }
 
@@ -133,7 +133,7 @@ namespace GSTHD
         public override void Scale(LayoutScale s)
         {
             base.Scale(s);
-            if (Label?.FontSize != null) Label.FontSize = s.FontDim(Label.FontSize.Value);
+            if (Label?.FontSize != null) Label.FontSize = s.Font(Label.FontSize.Value);
         }
     }
 
@@ -142,7 +142,7 @@ namespace GSTHD
         public string[] TextCollection { get; set; }
         public int? DefaultValue { get; set; }
         public bool? Wraparound { get; set; }
-        public int? FontSize { get; set; }
+        public TextSize? FontSize { get; set; }
         public string FontName { get; set; }
         public FontStyle? FontStyle { get; set; }
 
@@ -212,7 +212,7 @@ namespace GSTHD
         public string TextBoxName { get; set; }
         public Color TextBoxBackColor { get; set; }
         public string TextBoxFontName { get; set; }
-        public int TextBoxFontSize { get; set; }
+        public TextSize TextBoxFontSize { get; set; }
         public FontStyle TextBoxFontStyle { get; set; }
         public int TextBoxHeight { get; set; }
         public string TextBoxText { get; set; }
@@ -220,7 +220,7 @@ namespace GSTHD
         public Color LabelColor { get; set; }
         public Color LabelBackColor { get; set; }
         public string LabelFontName { get; set; }
-        public int LabelFontSize { get; set; }
+        public TextSize LabelFontSize { get; set; }
         public FontStyle LabelFontStyle { get; set; }
         public int LabelHeight { get; set; }
 
@@ -230,9 +230,9 @@ namespace GSTHD
             Width = s.Dim(Width);
             Height = s.Dim(Height);
             TextBoxHeight = s.Dim(TextBoxHeight);
-            TextBoxFontSize = s.FontDim(TextBoxFontSize);
+            TextBoxFontSize = s.Font(TextBoxFontSize);
             LabelHeight = s.Dim(LabelHeight);
-            LabelFontSize = s.FontDim(LabelFontSize);
+            LabelFontSize = s.Font(LabelFontSize);
         }
     }
 

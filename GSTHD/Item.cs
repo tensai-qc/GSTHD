@@ -103,8 +103,8 @@ namespace GSTHD
                     Text = HideMin && Count == CountMin ? "" : Count.ToString(),
                     Font = Dpi.CreateFont(
                         data.FontName ?? SystemFonts.DefaultFont.Name,
-                        // scale includes the display DPI, which a size in points already follows
-                        data.FontSize > 0 ? data.FontSize : System.Math.Max(1, (int)System.Math.Round(10 * scale / Dpi.Scale)),
+                        // scale includes the display DPI, which CreateFont applies
+                        data.FontSize.IsSet ? data.FontSize : TextSize.Points(10).Scaled(scale / Dpi.Scale),
                         data.FontStyle),
                     ForeColor = data.FontColor,
                     AutoSize = false,
