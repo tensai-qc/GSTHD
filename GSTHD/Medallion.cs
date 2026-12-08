@@ -56,7 +56,7 @@ namespace GSTHD
                 BackColor = Color.Transparent,
                 ForeColor = Color.White,
                 AutoSize = true,
-                BackdropOpacity = 100,
+                BackdropOpacity = 128,
             };
 
             SelectedDungeon.Location = new Point(Location.X + Size.Width / 2, (int)(Location.Y + Size.Height * 0.75));
