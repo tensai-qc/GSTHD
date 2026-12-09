@@ -120,6 +120,7 @@ namespace GSTHD
             ListImageName = data.ImageCollection?.ToList() ?? new List<string>();
 
             GoModeImageSize = data.Size;
+            this.Size = GoModeImageSize;
 
             this.FirstLocation = new Point(data.X, data.Y);
 
@@ -191,12 +192,13 @@ namespace GSTHD
             {
                 this.Name = "NoImage";
                 this.Image = null;
+                this.Size = GoModeImageSize;
             }
             else
             {
                 this.Name = BackgroundImage;
                 this.Image = glowFrames[0];
-                this.Size = glowFrames[0].Size;
+                this.Size = new Size(Math.Max(glowFrames[0].Width, GoModeImageSize.Width), Math.Max(glowFrames[0].Height, GoModeImageSize.Height));
             }
 
             SetLocation();

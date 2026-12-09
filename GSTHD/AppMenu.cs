@@ -296,7 +296,8 @@ namespace GSTHD
 
         private void Menu_Scale(object sender, EventArgs e)
         {
-            using (var dialog = new ScaleForm(Form.BackColor, LocalSettings.Scale))
+            int max = Form.MaxScaleOnScreen();
+            using (var dialog = new ScaleForm(Form.BackColor, LocalSettings.Scale, System.Math.Min(Form.SmallestScale(), max), max))
             {
                 if (dialog.ShowDialog(Form) != DialogResult.OK || dialog.Percent == LocalSettings.Scale) return;
                 Form.SetScale(dialog.Percent);

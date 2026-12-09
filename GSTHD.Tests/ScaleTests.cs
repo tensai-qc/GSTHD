@@ -300,6 +300,154 @@ namespace GSTHD.Tests
             }
         }
 
+        // Pixels unlike the background: the layout's label, the only thing drawn on it
+        static int Drawn(Bitmap image, Color background)
+        {
+            int count = 0;
+            for (int x = 0; x < image.Width; x++)
+                for (int y = 0; y < image.Height; y++)
+                {
+                    Color c = image.GetPixel(x, y);
+                    if (System.Math.Abs(c.R - background.R) + System.Math.Abs(c.G - background.G) + System.Math.Abs(c.B - background.B) > 30)
+                        count++;
+                }
+            return count;
+        }
+
+        // The largest difference between neighbouring pixels in the top quarter (the layout's text, away from the scale
+        // shown in the middle): lower when blurred
+        static int Sharpness(Bitmap image)
+        {
+            int max = 0;
+            for (int x = 1; x < image.Width; x++)
+                for (int y = 0; y < image.Height / 4; y++)
+                {
+                    Color a = image.GetPixel(x - 1, y), b = image.GetPixel(x, y);
+                    max = System.Math.Max(max, System.Math.Abs(a.R - b.R) + System.Math.Abs(a.G - b.G) + System.Math.Abs(a.B - b.B));
+                }
+            return max;
+        }
+
+        static Bitmap Render(Control control)
+        {
+            var image = new Bitmap(control.Width, control.Height);
+            control.DrawToBitmap(image, new Rectangle(Point.Empty, control.Size));
+            return image;
+        }
+
+        [Test]
+        public void DragShowsABlurredCapture()
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                var form = session.Form;
+                var layoutBefore = session.Layout;
+                Rectangle start = form.Bounds;
+                int drawnBefore, sharpBefore;
+                using (var before = Render(layoutBefore))
+                {
+                    drawnBefore = Drawn(before, form.BackColor);
+                    sharpBefore = Sharpness(before);
+                }
+
+                Drag(form, HTRIGHT, new Point(start.Right + 1, start.Top + start.Height / 2), start.Width / 2, 0);
+                var preview = form.ResizePreview;
+                if (preview == null || !preview.Visible)
+                    problems.Add("During the drag: no capture of the tracker shown.");
+                else
+                {
+                    Rectangle client = form.RectangleToScreen(form.ClientRectangle);
+                    if (preview.Bounds != client)
+                        problems.Add($"During the drag: the capture should cover the tracker ({client}), it is at {preview.Bounds}.");
+                    if (preview.Owner != form)
+                        problems.Add("During the drag: the capture should be a window above the tracker (owned by it).");
+                    if (form.ResizePreviewPercent != 150)
+                        problems.Add($"During the drag to 1.5 × the width: the capture should show 150 %, it shows {form.ResizePreviewPercent} %.");
+                    using (var shown = Render(preview))
+                    {
+                        // 1.5 × larger in both directions, and blurred: more pixels of text
+                        int drawn = Drawn(shown, shown.GetPixel(shown.Width - 3, shown.Height - 3));
+                        if (drawnBefore == 0 || drawn < drawnBefore * 1.5)
+                            problems.Add($"During the drag: the capture should show the layout enlarged ({drawnBefore} pixels of text before, {drawn} shown).");
+                        int sharp = Sharpness(shown);
+                        if (sharp > sharpBefore / 2)
+                            problems.Add($"During the drag: the capture should be blurred (largest step between pixels {sharpBefore} before, {sharp} shown).");
+                    }
+                }
+
+                // Released: the layout loaded at the new scale under the capture, which goes away once it is painted
+                SendMessage(form.Handle, WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero);
+                if (session.Layout == layoutBefore)
+                    problems.Add("After the release: the layout should be loaded again at the new scale.");
+                if (form.ResizePreview == null)
+                    problems.Add("Right after the release: the capture should stay until the new layout is painted.");
+                AppSession.Pump();
+                if (form.ResizePreview != null)
+                    problems.Add("After the release and the paint: the capture should be gone.");
+                if (preview != null && !preview.IsDisposed)
+                    problems.Add("After the release: the capture's window should be closed.");
+
+                // Cancelled: the same layout, as it was
+                var current = session.Layout;
+                Rectangle now = form.Bounds;
+                Drag(form, HTRIGHT, new Point(now.Right + 1, now.Top + now.Height / 2), 40, 0);
+                form.Capture = false;
+                AppSession.Pump();
+                if (form.ResizePreview != null)
+                    problems.Add("Drag cancelled: the capture should be gone.");
+                if (session.Layout != current || current.IsDisposed || !current.Visible || form.Bounds != now)
+                    problems.Add("Drag cancelled: the layout should be the same, still shown, at the same size.");
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
+        [Test]
+        public void DraggingStopsAtTheScreen()
+        {
+            string layout = WriteLayout(new JObject());
+            var realWorkArea = EdgeResize.WorkAreaOf;
+            try
+            {
+                using (var session = new AppSession(layout, 1.0))
+                {
+                    var problems = new List<string>();
+                    var form = session.Form;
+                    Rectangle start = form.Bounds;
+
+                    // The usable area (screen without the taskbar): 150 px below the window, room to the right
+                    var work = new Rectangle(start.Left - 100, start.Top - 100, start.Width * 3, start.Height + 250);
+                    EdgeResize.WorkAreaOf = r => work;
+                    Rectangle during = Drag(form, HTRIGHT, new Point(start.Right + 1, start.Top + start.Height / 2), start.Width * 2, 0);
+                    if (!work.Contains(during))
+                        problems.Add($"Dragged far: the window should stay in the screen's usable area {work}, it is at {during}.");
+                    if (during.Width <= start.Width)
+                        problems.Add($"Dragged far: the window should still grow up to the bottom of the screen, it is {during.Size} ({start.Size} before).");
+                    Release(form);
+                    int scale = SavedScale();
+                    if (form.Bounds != during)
+                        problems.Add($"After the release: the window should keep the size shown ({during}), it is {form.Bounds}.");
+                    if (form.Bounds.Bottom + (form.Bounds.Height * 2 / scale) <= work.Bottom)
+                        problems.Add($"Dragged far: the window should grow until the bottom of the screen ({work.Bottom}), it stops at {form.Bounds.Bottom} ({scale} %).");
+
+                    // Already beyond the usable area: only the size is limited
+                    Rectangle before = form.Bounds;
+                    work = new Rectangle(before.Left + 50, before.Top + 50, before.Width * 3, before.Height + 100);
+                    during = Drag(form, HTRIGHT, new Point(before.Right + 1, before.Top + before.Height / 2), before.Width * 2, 0);
+                    if (during.Height > work.Height || during.Width > work.Width)
+                        problems.Add($"Window already partly beyond the usable area: it should not grow larger than it ({work.Size}), it is {during.Size}.");
+                    if (during.Height <= before.Height)
+                        problems.Add($"Window already partly beyond the usable area: it should still grow, up to its size ({before.Size} before, {during.Size}).");
+                    Release(form);
+                    Assert.That(problems, Is.Empty, string.Join("\n", problems));
+                }
+            }
+            finally
+            {
+                EdgeResize.WorkAreaOf = realWorkArea;
+            }
+        }
+
         [Test]
         public void DraggingStopsAtTheTitleBarWidth()
         {
@@ -341,6 +489,34 @@ namespace GSTHD.Tests
         {
             foreach (string layout in TestFolder.Layouts())
                 yield return new TestCaseData(layout).SetArgDisplayNames(layout);
+        }
+
+        static IEnumerable<TestCaseData> GoModeCases()
+        {
+            foreach (string layout in TestFolder.Layouts())
+                foreach (double display in new[] { 1.0, 1.25 })
+                    foreach (int scale in new[] { 100, 200 })
+                        yield return new TestCaseData(layout, display, scale).SetArgDisplayNames(layout, $"display {display * 100}%", $"scale {scale}%");
+        }
+
+        /// <summary>The Go Mode icon whole in its control, off and on, at any scale.</summary>
+        [TestCaseSource(nameof(GoModeCases))]
+        public void GoModeIconNotCut(string layout, double display, int scale)
+        {
+            using (var session = new AppSession("Layouts/" + layout, display, layoutScale: scale))
+            {
+                var goMode = session.Layout?.Controls.OfType<GoMode>().FirstOrDefault();
+                if (goMode == null) Assert.Pass("No Go Mode in this layout.");
+                var problems = new List<string>();
+                foreach (int state in new[] { 0, 1 })
+                {
+                    goMode.RestoreState(state);
+                    foreach (Control icon in goMode.Controls)
+                        if (!goMode.ClientRectangle.Contains(icon.Bounds))
+                            problems.Add($"Go Mode {(state == 0 ? "off" : "on")}: the icon ({icon.Size}) is cut, its area is {goMode.ClientSize} (icon at {icon.Location}).");
+                }
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
         }
 
         /// <summary>Every element marked, then the scale changed: the same marks after the layout is loaded again.</summary>
@@ -501,17 +677,77 @@ namespace GSTHD.Tests
             return shown;
         }
 
-        [TestCase("1", true)]
+        [TestCase("50", true)]
         [TestCase("85", true)]
         [TestCase("200", true)]
-        [TestCase("0", false)]
+        [TestCase("49", false)]
         [TestCase("201", false)]
         [TestCase("", false)]
         [TestCase("abc", false)]
-        public void DialogAcceptsOneTo200(string typed, bool accepted)
+        public void DialogAcceptsItsRange(string typed, bool accepted)
         {
-            Assert.That(ScaleForm.TryParse(typed, out _), Is.EqualTo(accepted),
+            Assert.That(ScaleForm.TryParse(typed, EdgeResize.MinDragScale, Layout.MaxScale, out _), Is.EqualTo(accepted),
                 $"The Scale window should {(accepted ? "accept" : "refuse")} \"{typed}\".");
+        }
+
+        static IEnumerable<Control> All(Control parent)
+        {
+            foreach (Control c in parent.Controls)
+            {
+                yield return c;
+                foreach (var inner in All(c)) yield return inner;
+            }
+        }
+
+        [Test]
+        public void DialogLimitedToTheScreen()
+        {
+            string layout = WriteLayout(new JObject());
+            var realWorkArea = EdgeResize.WorkAreaOf;
+            try
+            {
+                using (var session = new AppSession(layout, 1.0))
+                {
+                    var problems = new List<string>();
+                    var form = session.Form;
+
+                    // A screen just large enough for the window at 150 %
+                    form.SetScale(150);
+                    AppSession.Pump();
+                    Size at150 = form.Size;
+                    form.SetScale(100);
+                    AppSession.Pump();
+                    EdgeResize.WorkAreaOf = r => new Rectangle(form.Location, at150);
+                    int max = form.MaxScaleOnScreen();
+                    if (max != 150)
+                        problems.Add($"Screen just large enough for 150 %: the largest scale should be 150, it is {max}.");
+
+                    using (var dialog = new ScaleForm(Color.Black, 200, form.SmallestScale(), max))
+                    {
+                        var hint = All(dialog).OfType<Label>().FirstOrDefault(l => l.Text.StartsWith("Layout size"));
+                        if (hint == null || !hint.Text.Contains($"from {form.SmallestScale()} to 150 %"))
+                            problems.Add($"The Scale window should say \"from {form.SmallestScale()} to 150 %\" (the same limits as the edges), it says \"{hint?.Text}\".");
+                        var ok = All(dialog).OfType<Button>().First(b => b.Text == "OK");
+                        if (ok.Enabled)
+                            problems.Add("Scale window opened at 200 %, above what fits on the screen (150 %): OK should be disabled.");
+                    }
+                    if (!ScaleForm.TryParse("150", form.SmallestScale(), max, out _) || ScaleForm.TryParse("151", form.SmallestScale(), max, out _))
+                        problems.Add("With 150 % fitting on the screen, the Scale window should accept 150 and refuse 151.");
+
+                    // Window at the bottom of the screen, scale up: moved up to stay on it
+                    var work = new Rectangle(form.Left - 50, form.Top - 400, at150.Width + 100, form.Height + 400);
+                    EdgeResize.WorkAreaOf = r => work;
+                    form.SetScale(130);
+                    AppSession.Pump();
+                    if (!work.Contains(form.Bounds))
+                        problems.Add($"Scale raised with the window at the bottom of the screen: it should be moved to stay in {work}, it is at {form.Bounds}.");
+                    Assert.That(problems, Is.Empty, string.Join("\n", problems));
+                }
+            }
+            finally
+            {
+                EdgeResize.WorkAreaOf = realWorkArea;
+            }
         }
     }
 }

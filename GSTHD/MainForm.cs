@@ -24,6 +24,8 @@ namespace GSTHD
         Layout ActiveLayout;
         internal Layout CurrentLayout => ActiveLayout;   // for the tests (GSTHD.Tests)
         internal Form ResizeFrame => edgeResize.Frame;
+        internal Form ResizePreview => edgeResize.Preview;
+        internal int? ResizePreviewPercent => edgeResize.PreviewPercent;
         Settings ActiveSettings;
         CustomTitleBar titleBar;
         EdgeResize edgeResize;
@@ -567,7 +569,33 @@ namespace GSTHD
             // Otherwise SetLocation puts it back where it was when the application last closed
             if (WindowState == FormWindowState.Normal)
                 Properties.Settings.Default.WindowLocation = Location;
+            Rectangle work = EdgeResize.WorkAreaOf(Bounds);
+            bool onScreen = work.Contains(Bounds);
             ReloadActiveLayout(ActiveLayout.SaveState());
+
+            if (onScreen && WindowState == FormWindowState.Normal && !work.Contains(Bounds)
+                && Width <= work.Width && Height <= work.Height)
+            {
+                Location = new Point(System.Math.Min(Left, work.Right - Width), System.Math.Min(Top, work.Bottom - Height));
+                Properties.Settings.Default.WindowLocation = Location;
+            }
+        }
+
+        /// <summary>The largest scale (%) at which the window fits on its screen (Windows limits a window's height to it).</summary>
+        internal int SmallestScale() => ActiveLayout == null ? EdgeResize.MinDragScale : edgeResize.SmallestScale();
+
+        internal int MaxScaleOnScreen()
+        {
+            if (ActiveLayout == null) return GSTHD.Layout.MaxScale;
+            Size work = EdgeResize.WorkAreaOf(Bounds).Size;
+            int max = GSTHD.Layout.MaxScale;
+            while (max > GSTHD.Layout.MinScale)
+            {
+                Size size = WindowSizeAt(max / 100.0);
+                if (size.Width <= work.Width && size.Height <= work.Height) break;
+                max--;
+            }
+            return max;
         }
 
         public void Reload()

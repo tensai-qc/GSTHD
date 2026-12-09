@@ -11,7 +11,9 @@ namespace GSTHD
 
         public int Percent { get; private set; }
 
-        public ScaleForm(Color background, int scale) : base(background)
+        /// <param name="min">The smallest offered (title bar's buttons).</param>
+        /// <param name="max">At most Layout.MaxScale: the largest that fits on the screen.</param>
+        public ScaleForm(Color background, int scale, int min, int max) : base(background)
         {
             Text = "Scale";
 
@@ -22,7 +24,7 @@ namespace GSTHD
             {
                 AutoSize = true,
                 Location = new Point(margin, margin),
-                Text = $"Layout size, from {GSTHD.Layout.MinScale} to {GSTHD.Layout.MaxScale} %.",
+                Text = $"Layout size, from {min} to {max} %.",
             };
             Controls.Add(hint);
 
@@ -69,12 +71,13 @@ namespace GSTHD
             CancelButton = cancel;
 
             input.KeyPress += (s, e) => e.Handled = !char.IsDigit(e.KeyChar) && !char.IsControl(e.KeyChar);
-            input.TextChanged += (s, e) => ok.Enabled = TryParse(input.Text, out _);
+            input.TextChanged += (s, e) => ok.Enabled = TryParse(input.Text, min, max, out _);
+            ok.Enabled = TryParse(input.Text, min, max, out _);
             input.KeyDown += (s, e) =>
             {
                 if (e.KeyCode != Keys.Up && e.KeyCode != Keys.Down) return;
-                TryParse(input.Text, out int value);
-                input.Text = GSTHD.Layout.ClampScale(value + (e.KeyCode == Keys.Up ? 5 : -5)).ToString();
+                TryParse(input.Text, min, max, out int value);
+                input.Text = System.Math.Max(min, System.Math.Min(max, value + (e.KeyCode == Keys.Up ? 5 : -5))).ToString();
                 input.SelectAll();
                 e.Handled = true;
             };
@@ -85,10 +88,10 @@ namespace GSTHD
             };
         }
 
-        /// <summary>A whole number from MinScale to MaxScale.</summary>
-        internal static bool TryParse(string text, out int scale)
+        /// <summary>A whole number from min to max.</summary>
+        internal static bool TryParse(string text, int min, int max, out int scale)
         {
-            return int.TryParse(text?.Trim(), out scale) && scale >= GSTHD.Layout.MinScale && scale <= GSTHD.Layout.MaxScale;
+            return int.TryParse(text?.Trim(), out scale) && scale >= min && scale <= max;
         }
     }
 }
