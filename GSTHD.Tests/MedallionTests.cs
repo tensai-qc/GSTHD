@@ -53,6 +53,8 @@ namespace GSTHD.Tests
         // 8 pt: 11 px at 100 %
         [TestCase(100, 11)]
         [TestCase(50, 6)]
+        [TestCase(200, 22)]
+        [TestCase(300, 22)]
         public void DefaultFontSizeFollowsLayoutScale(int layoutScale, int expectedPixels)
         {
             WithSettings(
@@ -66,13 +68,13 @@ namespace GSTHD.Tests
                 },
                 () =>
                 {
-                    string layout = WriteLayout(new JObject { ["Scale"] = layoutScale }, null);
-                    using (var session = new AppSession(layout, 1.0))
+                    string layout = WriteLayout(new JObject(), null);
+                    using (var session = new AppSession(layout, 1.0, layoutScale: layoutScale))
                     {
                         var label = FindMedallion(session).SelectedDungeon;
                         Assert.That(label.Font.Size, Is.EqualTo(expectedPixels).Within(0.02),
                             $"At Scale {layoutScale}, the dungeon name's font should be {expectedPixels} pixels " +
-                            $"(settings.json's size 8 × {layoutScale} %), it is {label.Font.Size} instead.");
+                            $"(settings.json's size 8 × Scale, at most 200 %), it is {label.Font.Size} instead.");
                     }
                 });
         }

@@ -20,14 +20,16 @@ namespace GSTHD
         public JObject Json;
         public LayoutSettings Settings;
         private GoMode goModeControl;
-        public double UserScale => Math.Max(1, Math.Min(100, Settings.Scale)) / 100.0;
+        public double UserScale { get; }
         public double ScaleFactor => UserScale * Dpi.Scale;
 
         private LayoutScale Scaling => new LayoutScale(UserScale, Dpi.Scale);
 
+        /// <param name="userScale">settings.json's Scale, in %.</param>
         /// <param name="shownPath">In messages, instead of filePath (a temporary copy).</param>
-        public Layout(string filePath, string shownPath = null)
+        public Layout(string filePath, int userScale, string shownPath = null)
         {
+            UserScale = ClampScale(userScale) / 100.0;
             DoubleBuffered = true;
             ListUpdatables = new List<IUpdatableFromSettings>();
             FilePath = shownPath ?? filePath;
@@ -102,6 +104,10 @@ namespace GSTHD
             }
             Size = new Size(Math.Max(144, Scaling.Dim(Settings.Width)), Math.Max(80, Scaling.Dim(Settings.Height)));
         }
+
+        public const int MinScale = 1, MaxScale = 200;
+
+        public static int ClampScale(int percent) => Math.Max(MinScale, Math.Min(MaxScale, percent));
 
         private const string RootSometimesHintsFile = "sometimes_hints.json";
 
@@ -322,7 +328,6 @@ namespace GSTHD
     {
         public int Width { get; set; }
         public int Height { get; set; }
-        public int Scale { get; set; } = 100;
         public string BackgroundImage { get; set; }
         public Color? BackgroundColor { get; set; }
         public string[] DefaultSongMarkerImages { get; set; } = null;

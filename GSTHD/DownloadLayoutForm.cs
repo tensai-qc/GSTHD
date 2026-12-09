@@ -8,7 +8,7 @@ using System.Windows.Forms;
 namespace GSTHD
 {
     /// <summary>Menu → Load Layout → Download…: the repository's layouts, one downloaded and loaded.</summary>
-    class DownloadLayoutForm : Form
+    class DownloadLayoutForm : ThemedDialog
     {
         private readonly LayoutDownloader downloader;
         private readonly TreeView tree;
@@ -18,43 +18,16 @@ namespace GSTHD
         private readonly Button download;
         private readonly Button cancel;
 
-        // The app's colors, shaded like its menu (MenuTheme)
-        private readonly bool dark;
-        private readonly Color foreground, field, hover, pressed, border;
-
-        public DownloadLayoutForm(MainForm form)
+        public DownloadLayoutForm(MainForm form) : base(form.BackColor)
         {
             downloader = new LayoutDownloader(form);
 
-            Color background = form.BackColor;
-            dark = background.GetBrightness() < 0.5f;
-            int s = dark ? 1 : -1;
-            foreground = dark ? Color.FromArgb(230, 230, 230) : Color.FromArgb(25, 25, 25);
-            field = Shade(background, 10 * s);
-            hover = Shade(background, 40 * s);
-            pressed = Shade(background, 55 * s);
-            border = Shade(background, 70 * s);
-
             Text = "Download Layout";
-            Font = SystemFonts.MessageBoxFont;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            ShowInTaskbar = false;
-            StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(Dpi.Px(320), Dpi.Px(360));
-            BackColor = background;
-            ForeColor = foreground;
 
             int margin = Dpi.Px(12), buttonHeight = Dpi.Px(28);
             int buttonWidth = System.Math.Max(Dpi.Px(88), TextRenderer.MeasureText(DownloadingText, Font).Width + Dpi.Px(16));
 
-            // The tree's own border is drawn in the system's color: a one-pixel frame around a borderless tree instead
-            var frame = new Panel
-            {
-                Padding = new Padding(1),
-                BackColor = border,
-            };
             tree = new TreeView
             {
                 Dock = DockStyle.Fill,
@@ -77,7 +50,7 @@ namespace GSTHD
                 ForeColor = foreground,
                 Text = "Loading…",
             };
-            frame.Controls.Add(tree);
+            var frame = Frame(tree);
             frame.Controls.Add(message);
             cancel = CreateButton("Cancel", buttonWidth, buttonHeight);
             cancel.DialogResult = DialogResult.Cancel;
@@ -101,37 +74,6 @@ namespace GSTHD
 
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
         private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
-
-        protected override void OnHandleCreated(EventArgs e)
-        {
-            base.OnHandleCreated(e);
-            CustomFrame.ApplyTheme(this, BackColor, caption: true);
-        }
-
-        private Button CreateButton(string text, int width, int height)
-        {
-            var button = new Button
-            {
-                Text = text,
-                Size = new Size(width, height),
-                FlatStyle = FlatStyle.Flat,
-                BackColor = field,
-                ForeColor = foreground,
-                UseVisualStyleBackColor = false,
-            };
-            button.FlatAppearance.BorderColor = border;
-            button.FlatAppearance.MouseOverBackColor = hover;
-            button.FlatAppearance.MouseDownBackColor = pressed;
-            return button;
-        }
-
-        private static Color Shade(Color c, int delta)
-        {
-            return Color.FromArgb(
-                System.Math.Max(0, System.Math.Min(255, c.R + delta)),
-                System.Math.Max(0, System.Math.Min(255, c.G + delta)),
-                System.Math.Max(0, System.Math.Min(255, c.B + delta)));
-        }
 
         private string SelectedPath => tree.SelectedNode?.Tag as string;
 

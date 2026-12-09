@@ -16,6 +16,7 @@ namespace GSTHD
         {
             public ToolStripMenuItem LoadLayout;
             public ToolStripMenuItem Settings;
+            public ToolStripMenuItem Scale;
             public ToolStripMenuItem Reload;
 
             // Scroll Wheel
@@ -103,6 +104,9 @@ namespace GSTHD
             var optionMenu = new ToolStripMenuItem("Settings");
             Items.Settings = optionMenu;
             {
+                Items.Scale = new ToolStripMenuItem("Scale…", null, Menu_Scale);
+                optionMenu.DropDownItems.Add(Items.Scale);
+
                 var scrollWheelSubMenu = new ToolStripMenuItem("Scroll Wheel");
                 {
                     Items.InvertScrollWheel = new ToolStripMenuItem("Invert Scroll Wheel", null, new EventHandler(Menu_ToggleInvertScrollWheel))
@@ -276,6 +280,15 @@ namespace GSTHD
         {
             JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
             Form.UpdateSettings();
+        }
+
+        private void Menu_Scale(object sender, EventArgs e)
+        {
+            using (var dialog = new ScaleForm(Form.BackColor, LocalSettings.Scale))
+            {
+                if (dialog.ShowDialog(Form) != DialogResult.OK || dialog.Percent == LocalSettings.Scale) return;
+                Form.SetScale(dialog.Percent);
+            }
         }
 
         private void Menu_Reload(object sender, EventArgs e)

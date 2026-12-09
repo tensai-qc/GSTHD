@@ -37,7 +37,7 @@ namespace GSTHD.Tests
     public class LayoutTests
     {
         static readonly double[] DisplayScales = { 1.0, 1.25, 1.5, 2.0 };
-        static readonly int[] LayoutScales = { 100, 75 };
+        static readonly int[] LayoutScales = { 100, 75, 150 };
 
         static int reached;   // icons a click reaches, in the current test
 
@@ -63,7 +63,7 @@ namespace GSTHD.Tests
         public void Clicks(string layout, double displayScale, int layoutScale)
         {
             var problems = new List<string>();
-            using (var session = new AppSession(TestFolder.PrepareLayout(layout, layoutScale), displayScale))
+            using (var session = new AppSession("Layouts/" + layout, displayScale, layoutScale: layoutScale))
             {
                 CheckLoaded(session, problems);
                 if (session.Layout != null)
@@ -85,7 +85,7 @@ namespace GSTHD.Tests
         public void Autocomplete(string layout, double displayScale)
         {
             var problems = new List<string>();
-            using (var session = new AppSession(TestFolder.PrepareLayout(layout, 100), displayScale))
+            using (var session = new AppSession("Layouts/" + layout, displayScale))
             {
                 CheckLoaded(session, problems);
                 if (session.Layout != null)
@@ -114,7 +114,7 @@ namespace GSTHD.Tests
         public void PlaceNamesFit(string layout, double displayScale)
         {
             var problems = new List<string>();
-            using (var session = new AppSession(TestFolder.PrepareLayout(layout, 100), displayScale))
+            using (var session = new AppSession("Layouts/" + layout, displayScale))
             {
                 CheckLoaded(session, problems);
                 if (session.Layout != null)

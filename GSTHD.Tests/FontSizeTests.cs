@@ -12,7 +12,7 @@ namespace GSTHD.Tests
     {
         private const string LayoutFile = "__test_fontsize.json";
 
-        static string WriteLayout(int layoutScale, JToken fontSize)
+        static string WriteLayout(JToken fontSize)
         {
             var label = new JObject
             {
@@ -21,7 +21,7 @@ namespace GSTHD.Tests
             };
             var layout = new JObject
             {
-                ["AppSize"] = new JObject { ["Width"] = 300, ["Height"] = 200, ["Scale"] = layoutScale },
+                ["AppSize"] = new JObject { ["Width"] = 300, ["Height"] = 200 },
                 ["Labels"] = new JArray(label),
             };
             File.WriteAllText(Path.Combine(TestFolder.Root, LayoutFile), layout.ToString());
@@ -42,10 +42,10 @@ namespace GSTHD.Tests
         [TestCase("18px", 50, 1.5, 14)]
         public void SizeInPointsOrPixels(object fontSize, int layoutScale, double displayScale, int expectedPixels)
         {
-            string layout = WriteLayout(layoutScale, JToken.FromObject(fontSize));
+            string layout = WriteLayout(JToken.FromObject(fontSize));
             try
             {
-                using (var session = new AppSession(layout, displayScale))
+                using (var session = new AppSession(layout, displayScale, layoutScale: layoutScale))
                 {
                     var label = session.Layout?.Controls.OfType<TransparentLabel>().FirstOrDefault(l => l.Text == "Title");
                     Assert.That(label, Is.Not.Null, "The test layout did not load its label. Messages: " + string.Join(" | ", session.Messages));
@@ -66,7 +66,7 @@ namespace GSTHD.Tests
         [TestCase(-3)]
         public void InvalidSizeShortMessage(object fontSize)
         {
-            string layout = WriteLayout(100, JToken.FromObject(fontSize));
+            string layout = WriteLayout(JToken.FromObject(fontSize));
             try
             {
                 using (var session = new AppSession(layout, 1.0))

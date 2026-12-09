@@ -104,23 +104,6 @@ namespace GSTHD.Tests
             }
         }
 
-        /// <summary>
-        /// As ActiveLayout: the file, or for another scale a copy with AppSize.Scale changed, next to it (relative
-        /// paths stay valid).
-        /// </summary>
-        public static string PrepareLayout(string fileName, int userScale)
-        {
-            string root = Root;
-            if (userScale == 100) return "Layouts/" + fileName;
-
-            string path = Path.Combine(root, "Layouts", fileName);
-            var json = JsonText.Parse(File.ReadAllText(path));
-            ((JObject)json["AppSize"])["Scale"] = userScale.ToString();
-            int slash = fileName.LastIndexOf('/');
-            string variant = fileName.Substring(0, slash + 1) + $"__test_scale{userScale}_" + fileName.Substring(slash + 1);
-            File.WriteAllText(Path.Combine(root, "Layouts", variant), json.ToString());
-            return "Layouts/" + variant;
-        }
     }
 
     static class JsonText
@@ -189,11 +172,12 @@ namespace GSTHD.Tests
         private readonly Dialogs.ShowHandler previousHandler;
         private readonly Dialogs.AskHandler previousAskHandler;
 
-        /// <param name="beforeStart">After ActiveLayout is written: to change files the application reads at startup.</param>
-        public AppSession(string activeLayout, double dpiScale, Action beforeStart = null)
+        /// <param name="layoutScale">settings.json's Scale, in %.</param>
+        /// <param name="beforeStart">After ActiveLayout and Scale are written: to change files the application reads at startup.</param>
+        public AppSession(string activeLayout, double dpiScale, Action beforeStart = null, int layoutScale = 100)
         {
             string root = TestFolder.Root;
-            SetActiveLayout(Path.Combine(root, "settings.json"), activeLayout);
+            WriteSettings(Path.Combine(root, "settings.json"), activeLayout, layoutScale);
             beforeStart?.Invoke();
 
             Dpi.Scale = dpiScale;
@@ -213,10 +197,11 @@ namespace GSTHD.Tests
             Pump();
         }
 
-        private static void SetActiveLayout(string settingsPath, string layout)
+        private static void WriteSettings(string settingsPath, string layout, int layoutScale)
         {
             var settings = JObject.Parse(File.ReadAllText(settingsPath));
             settings["ActiveLayout"] = layout;
+            settings["Scale"] = layoutScale;
             File.WriteAllText(settingsPath, settings.ToString());
         }
 

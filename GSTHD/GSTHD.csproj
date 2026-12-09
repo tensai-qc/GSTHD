@@ -102,6 +102,8 @@
     </Compile>
     <Compile Include="Dialogs.cs" />
     <Compile Include="DownloadLayoutForm.cs" />
+    <Compile Include="ScaleForm.cs" />
+    <Compile Include="ThemedDialog.cs" />
     <Compile Include="Dpi.cs" />
     <Compile Include="GSTHDException.cs" />
     <Compile Include="ImageCache.cs" />

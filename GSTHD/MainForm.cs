@@ -391,7 +391,7 @@ namespace GSTHD
             {
                 var path = FixLayoutPath(layoutPath);
 
-                layout = new Layout(path, shownPath);
+                layout = new Layout(path, LocalSettings.Scale, shownPath);
                 LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
                 layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
                 return layout;
@@ -529,6 +529,19 @@ namespace GSTHD
         public void UpdateSettings()
         {
             ActiveLayout?.UpdateFromSettings();
+        }
+
+        /// <summary>Saved in settings.json, then the layout is loaded again at that scale, where the window is.</summary>
+        public void SetScale(int percent)
+        {
+            LocalSettings.Scale = GSTHD.Layout.ClampScale(percent);
+            JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
+            if (ActiveLayout == null) return;
+
+            // Otherwise SetLocation puts it back where it was when the application last closed
+            if (WindowState == FormWindowState.Normal)
+                Properties.Settings.Default.WindowLocation = Location;
+            ReloadActiveLayout();
         }
 
         public void Reload()
