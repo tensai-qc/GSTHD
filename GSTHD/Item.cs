@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    public class Item : TransparentPictureBox, IProgressibleElement, IDraggableAutocheckElement<int>
+    public class Item : TransparentPictureBox, IProgressibleElement, IDraggableAutocheckElement<int>, IKeepsState
     {
         private readonly Settings Settings;
         private readonly ProgressibleElementBehaviour ProgressBehaviour;
@@ -225,6 +225,14 @@ namespace GSTHD
             StepIndex = 0;
             UpdateCount();
             UpdateImage();
+        }
+
+        public object SaveState() => Count;
+
+        public void RestoreState(object state)
+        {
+            if (state is int count)
+                SetState(System.Math.Max(CountMin, System.Math.Min(count, CountMax)));
         }
 
         public void StartDragDrop()

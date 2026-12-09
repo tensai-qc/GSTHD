@@ -13,7 +13,7 @@ namespace GSTHD
     /// (WM_NCCALCSIZE) and the bands around it, now non-client, are painted here, with the themed border always in
     /// its normal state. Optional BorderColor and TextPadding.
     /// </summary>
-    class LayoutTextBox : TextBox
+    class LayoutTextBox : TextBox, IKeepsState
     {
         private const int WM_NCPAINT = 0x85;
         private const int WM_NCCALCSIZE = 0x83;
@@ -40,6 +40,16 @@ namespace GSTHD
         protected LayoutTextBox()
         {
             AutoSize = false;
+        }
+
+        public object SaveState() => Text;
+
+        public void RestoreState(object state)
+        {
+            if (!(state is string text)) return;
+            Text = text;
+            // Otherwise the first focus not by the mouse (the window's, after the reload) selects all the text
+            Select(text.Length, 0);
         }
 
         public LayoutTextBox(GenericTextBox data) : this()

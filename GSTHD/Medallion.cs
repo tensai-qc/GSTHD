@@ -1,9 +1,10 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace GSTHD
 {
-    public class Medallion : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableAutocheckElement<int>
+    public class Medallion : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableAutocheckElement<int>, IKeepsState
     {
         private readonly Settings Settings;
         private readonly ProgressibleElementBehaviour ProgressBehaviour;
@@ -131,6 +132,20 @@ namespace GSTHD
         {
             ImageIndex = state;
             UpdateImage();
+        }
+
+        public object SaveState() => (ImageIndex, DungeonIndex);
+
+        public void RestoreState(object state)
+        {
+            if (!(state is ValueTuple<int, int> saved)) return;
+            if (saved.Item1 < ImageNames.Length) SetState(saved.Item1);
+            if (saved.Item2 < DungeonNames.Length)
+            {
+                DungeonIndex = saved.Item2;
+                SelectedDungeon.Text = DungeonNames[DungeonIndex];
+                SetSelectedDungeonLocation();
+            }
         }
 
         public void IncrementState()

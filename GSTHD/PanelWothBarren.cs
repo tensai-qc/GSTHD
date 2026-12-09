@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    abstract class PanelWothBarren : Panel, IUpdatableFromSettings, IFocusEntry
+    abstract class PanelWothBarren : Panel, IUpdatableFromSettings, IFocusEntry, IKeepsState
     {
         protected readonly Settings Settings;
         public readonly PlaceTextBox Entry;
@@ -17,6 +17,19 @@ namespace GSTHD
         protected abstract int EntryCount { get; }
         protected abstract void AddEntry(string text);
         public abstract void UpdateFromSettings();
+        protected abstract object SaveEntries();
+        protected abstract void RestoreEntries(object entries);
+
+        public object SaveState() => (SaveEntries(), Entry.Text);
+
+        public void RestoreState(object state)
+        {
+            if (!(state is ValueTuple<object, string> saved)) return;
+            RestoreEntries(saved.Item1);
+            if (EntryCount >= NbMaxRows)
+                Entry.SetSuggestionsContainerDisabled(true);
+            Entry.RestoreState(saved.Item2);
+        }
 
         protected PanelWothBarren(ObjectPanel data, Settings settings, double scale, Dictionary<string, string> placesWithTag,
             int labelWidth, int textBoxWidth)
@@ -195,6 +208,25 @@ namespace GSTHD
                 this.Controls.Add(gossipStone);
         }
 
+        // Per entry: its place, color and stones
+        protected override object SaveEntries() =>
+            ListWotH.Select(w => (w.Name, w.ColorIndex, w.listGossipStone.Select(g => g.GetState()).ToArray())).ToList();
+
+        protected override void RestoreEntries(object state)
+        {
+            if (!(state is List<(string, int, GossipStoneState[])> entries)) return;
+            foreach (var (place, color, stones) in entries)
+            {
+                if (EntryCount >= NbMaxRows) break;
+                AddEntry(place);
+                var woth = ListWotH.LastOrDefault();
+                if (woth == null || woth.Name != place) continue;
+                woth.ColorIndex = color;
+                for (int i = 0; i < System.Math.Min(stones.Length, woth.listGossipStone.Count); i++)
+                    woth.listGossipStone[i].RestoreState(stones[i]);
+            }
+        }
+
         private void RemoveWotH(WotH woth)
         {
             ListWotH.Remove(woth);
@@ -244,6 +276,20 @@ namespace GSTHD
             var barren = new Barren(Settings, selectedPlace, lastLocation, LabelSettings);
             ListBarren.Add(barren);
             AddEntryLabel(barren.LabelPlace, () => RemoveBarren(barren));
+        }
+
+        protected override object SaveEntries() => ListBarren.Select(b => (b.Name, b.ColorIndex)).ToList();
+
+        protected override void RestoreEntries(object state)
+        {
+            if (!(state is List<(string, int)> entries)) return;
+            foreach (var (place, color) in entries)
+            {
+                if (EntryCount >= NbMaxRows) break;
+                AddEntry(place);
+                var barren = ListBarren.LastOrDefault();
+                if (barren != null && barren.Name == place) barren.ColorIndex = color;
+            }
         }
 
         private void RemoveBarren(Barren barren)

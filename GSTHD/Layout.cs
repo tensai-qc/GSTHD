@@ -13,6 +13,14 @@ namespace GSTHD
         void UpdateFromSettings();
     }
 
+    /// <summary>The user's marks, carried to the same layout loaded again (Scale).</summary>
+    public interface IKeepsState
+    {
+        object SaveState();
+        /// <summary>A state saved by an element of the same type; ignored if it no longer fits (layout changed).</summary>
+        void RestoreState(object state);
+    }
+
     public class Layout : Panel
     {
         public List<IUpdatableFromSettings> ListUpdatables;
@@ -76,6 +84,36 @@ namespace GSTHD
             foreach (var updatable in ListUpdatables)
             {
                 updatable.UpdateFromSettings();
+            }
+        }
+
+        // Keyed by category, name in the layout and rank among the same: not by control name (some change with
+        // their image)
+        private readonly List<KeyValuePair<string, IKeepsState>> keptElements = new List<KeyValuePair<string, IKeepsState>>();
+        private readonly Dictionary<string, int> keptCounts = new Dictionary<string, int>();
+
+        private void Keep(string category, string name, IKeepsState element)
+        {
+            string key = category + "/" + name;
+            keptCounts.TryGetValue(key, out int rank);
+            keptCounts[key] = rank + 1;
+            keptElements.Add(new KeyValuePair<string, IKeepsState>(key + "#" + rank, element));
+        }
+
+        public Dictionary<string, object> SaveState()
+        {
+            var states = new Dictionary<string, object>();
+            foreach (var element in keptElements)
+                states[element.Key] = element.Value.SaveState();
+            return states;
+        }
+
+        public void RestoreState(Dictionary<string, object> states)
+        {
+            foreach (var element in keptElements)
+            {
+                if (states.TryGetValue(element.Key, out object state) && state != null)
+                    element.Value.RestoreState(state);
             }
         }
 
@@ -175,7 +213,7 @@ namespace GSTHD
 
                     case "TextBoxes":
                         foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
-                            Controls.Add(new LayoutTextBox(obj));
+                            Controls.Add(Kept(category.Key, obj, new LayoutTextBox(obj)));
                         break;
 
                     case "Items":
@@ -183,14 +221,14 @@ namespace GSTHD
                         foreach (var obj in Elements<ObjectPointItem>(category, activeSettings))
                         {
                             obj.IsCounter = category.Key == "CollectedItems" || obj.DeclaresCounter;
-                            Controls.Add(new Item(obj, activeSettings, ScaleFactor));
+                            Controls.Add(Kept(category.Key, obj, new Item(obj, activeSettings, ScaleFactor)));
                         }
                         break;
 
                     case "Songs":
                         foreach (var obj in Elements<ObjectPointSong>(category, activeSettings))
                         {
-                            var song = new Song(obj, activeSettings, ScaleFactor);
+                            var song = Kept(category.Key, obj, new Song(obj, activeSettings, ScaleFactor));
                             Controls.Add(song);
                             ListUpdatables.Add(song);
                         }
@@ -198,14 +236,14 @@ namespace GSTHD
 
                     case "DoubleItems":
                         foreach (var obj in Elements<ObjectPoint>(category, activeSettings))
-                            Controls.Add(new DoubleItem(obj, activeSettings));
+                            Controls.Add(Kept(category.Key, obj, new DoubleItem(obj, activeSettings)));
                         break;
 
                     case "Medallions":
                         foreach (var obj in Elements<ObjectPointMedallion>(category, activeSettings,
                             o => o.Label = MedallionLabel.WithDefaults(o.Label, activeSettings.DefaultDungeonNames)))
                         {
-                            var medallion = new Medallion(obj, activeSettings);
+                            var medallion = Kept(category.Key, obj, new Medallion(obj, activeSettings));
                             Controls.Add(medallion);
                             Controls.Add(medallion.SelectedDungeon);
                             ListUpdatables.Add(medallion);
@@ -221,40 +259,40 @@ namespace GSTHD
 
                     case "GossipStones":
                         foreach (var obj in Elements<ObjectPoint>(category, activeSettings))
-                            Controls.Add(new GossipStone(obj, activeSettings, false, Color.Transparent));
+                            Controls.Add(Kept(category.Key, obj, new GossipStone(obj, activeSettings, false, Color.Transparent)));
                         break;
 
                     case "GossipStoneGrids":
                         foreach (var obj in Elements<ObjectPointGrid>(category, activeSettings))
                         {
                             foreach (var cell in obj.Cells())
-                                Controls.Add(new GossipStone(cell, activeSettings, false, Color.Transparent));
+                                Controls.Add(Kept(category.Key, cell, new GossipStone(cell, activeSettings, false, Color.Transparent)));
                         }
                         break;
 
                     case "SometimesHints":
                         foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
-                            Controls.Add(new SometimesHint(obj, listSometimesHintsSuggestions));
+                            Controls.Add(Kept(category.Key, obj, new SometimesHint(obj, listSometimesHintsSuggestions)));
                         break;
 
                     case "Chronometers":
                         foreach (var obj in Elements<GenericTextBox>(category, activeSettings))
-                            Controls.Add(new Chronometer(obj).ChronoLabel);
+                            Controls.Add(Kept(category.Key, obj, new Chronometer(obj)).ChronoLabel);
                         break;
 
                     case "PanelWoth":
                         foreach (var obj in Elements<ObjectPanelWotH>(category, activeSettings))
-                            AddPanel(new WothPanel(obj, activeSettings, ScaleFactor, listPlacesWithTag));
+                            AddPanel(Kept(category.Key, obj, new WothPanel(obj, activeSettings, ScaleFactor, listPlacesWithTag)));
                         break;
 
                     case "PanelBarren":
                         foreach (var obj in Elements<ObjectPanelBarren>(category, activeSettings))
-                            AddPanel(new BarrenPanel(obj, activeSettings, ScaleFactor, listPlacesWithTag));
+                            AddPanel(Kept(category.Key, obj, new BarrenPanel(obj, activeSettings, ScaleFactor, listPlacesWithTag)));
                         break;
 
                     case "GoMode":
                         foreach (var obj in Elements<ObjectPointGoMode>(category, activeSettings))
-                            goMode = new GoMode(obj, ScaleFactor);
+                            goMode = Kept(category.Key, obj, new GoMode(obj, ScaleFactor));
                         break;
                 }
             }
@@ -266,6 +304,12 @@ namespace GSTHD
                 goMode.SetLocation();
                 goModeControl = goMode;
             }
+        }
+
+        private T Kept<T>(string category, LayoutElement data, T element) where T : IKeepsState
+        {
+            Keep(category, data.Name, element);
+            return element;
         }
 
         // complete: values to fill in before scaling (defaults that must be scaled too)

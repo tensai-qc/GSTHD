@@ -9,7 +9,7 @@ using System.Runtime.InteropServices;
 
 namespace GSTHD
 {
-    class GoMode : PictureBox
+    class GoMode : PictureBox, IKeepsState
     {
         public static GoMode Current;
         Bitmap[] glowFrames;
@@ -162,25 +162,30 @@ namespace GSTHD
 
         private void Click_MouseDown(object sender, MouseEventArgs e)
         {
+            if (e.Button == MouseButtons.Left)
+                SetImageIndex(imageIndex + 1);
+            else if (e.Button == MouseButtons.Right)
+                SetImageIndex(imageIndex - 1);
+        }
+
+        public object SaveState() => imageIndex;
+
+        public void RestoreState(object state)
+        {
+            if (state is int index) SetImageIndex(index);
+        }
+
+        private void SetImageIndex(int index)
+        {
             if (ListImageName.Count == 0) return;
             var oldBounds = this.Bounds;
 
-            if (e.Button == MouseButtons.Left && imageIndex < ListImageName.Count - 1)
-            {
-                imageIndex += 1;
-            }
-
-            if (e.Button == MouseButtons.Right && imageIndex > 0)
-            {
-                imageIndex -= 1;
-            }
-
+            imageIndex = Math.Max(0, Math.Min(index, ListImageName.Count - 1));
             tictac.Enabled = imageIndex > 0;
 
-            var pbox = (PictureBox)sender;
-            pbox.Image = ImageCache.Get(ListImageName[imageIndex]);
-            pbox.Name = ListImageName[imageIndex];
-            pbox.Size = GoModeImageSize;
+            GoModeImage.Image = ImageCache.Get(ListImageName[imageIndex]);
+            GoModeImage.Name = ListImageName[imageIndex];
+            GoModeImage.Size = GoModeImageSize;
 
             if (imageIndex <= 0 || glowFrames == null)
             {

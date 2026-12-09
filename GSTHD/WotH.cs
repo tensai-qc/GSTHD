@@ -14,8 +14,18 @@ namespace GSTHD
         public string Name;
 
         private readonly Color[] Colors;
-        private int ColorIndex;
+        private int colorIndex;
         private int MinIndex;
+
+        public int ColorIndex
+        {
+            get => colorIndex;
+            set
+            {
+                colorIndex = System.Math.Max(0, System.Math.Min(value, Colors.Length - 1));
+                UpdateColor();
+            }
+        }
 
         public WotH(Settings settings,
             string selectedPlace,
@@ -79,7 +89,7 @@ namespace GSTHD
             {
                 Colors[i + 1] = Color.FromName(wothColors[i]);
             }
-            ColorIndex = Settings.DefaultWothColorIndex + 1;
+            colorIndex = Settings.DefaultWothColorIndex + 1;
             UpdateFromSettings();
         }
 
@@ -92,18 +102,18 @@ namespace GSTHD
 
         public void UpdateColor()
         {
-            LabelPlace.ForeColor = Colors[ColorIndex];
+            LabelPlace.ForeColor = Colors[colorIndex];
         }
 
         private void Mouse_ClickDown(object sender, MouseEventArgs e)
         {
-            if (e.Button == MouseButtons.Left && ColorIndex < Colors.Length - 1)
+            if (e.Button == MouseButtons.Left && colorIndex < Colors.Length - 1)
             {
-                ColorIndex++;
+                colorIndex++;
             }
-            else if (e.Button == MouseButtons.Right && ColorIndex > MinIndex)
+            else if (e.Button == MouseButtons.Right && colorIndex > MinIndex)
             {
-                ColorIndex--;
+                colorIndex--;
             }
             UpdateColor();
         }

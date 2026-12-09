@@ -22,7 +22,7 @@ namespace GSTHD
             {
                 AutoSize = true,
                 Location = new Point(margin, margin),
-                Text = $"Layout size, from {GSTHD.Layout.MinScale} to {GSTHD.Layout.MaxScale} %.\nThe layout will be reloaded.",
+                Text = $"Layout size, from {GSTHD.Layout.MinScale} to {GSTHD.Layout.MaxScale} %.",
             };
             Controls.Add(hint);
 

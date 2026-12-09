@@ -5,10 +5,11 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    class Chronometer : Stopwatch
+    class Chronometer : Stopwatch, IKeepsState
     {
         public Label ChronoLabel;
         bool ChronoRunning = false;
+        TimeSpan offset;   // time before a reload (Stopwatch cannot be set)
         readonly Timer ChronoTimer;
 
         public Chronometer(GenericTextBox data)
@@ -60,12 +61,25 @@ namespace GSTHD
             {
                 ChronoRunning = false;
                 this.Reset();
+                offset = TimeSpan.Zero;
             }
+        }
+
+        public object SaveState() => (Elapsed + offset, ChronoRunning);
+
+        public void RestoreState(object state)
+        {
+            if (!(state is ValueTuple<TimeSpan, bool> saved)) return;
+            Reset();
+            offset = saved.Item1;
+            ChronoRunning = saved.Item2;
+            if (ChronoRunning) Start();
+            Timer_Tick(this, EventArgs.Empty);
         }
 
         private void Timer_Tick(object sender, EventArgs e)
         {
-            TimeSpan time = this.Elapsed;
+            TimeSpan time = this.Elapsed + offset;
             ChronoLabel.Text = time.ToString(@"hh\:mm\:ss\.ff");
         }
     }

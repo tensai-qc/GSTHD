@@ -275,7 +275,8 @@ namespace GSTHD
             ShowLoadWarnings();
         }
 
-        public void ReloadActiveLayout()
+        /// <param name="marks">The user's marks (Layout.SaveState) to put back, if the layout loads.</param>
+        public void ReloadActiveLayout(Dictionary<string, object> marks = null)
         {
             Layout layout;
             try
@@ -296,6 +297,7 @@ namespace GSTHD
             ActiveLayout = layout;
             oldLayout?.Dispose();
             PostloadLayout();
+            if (marks != null) ActiveLayout.RestoreState(marks);
             ShowLoadWarnings();
         }
 
@@ -531,7 +533,10 @@ namespace GSTHD
             ActiveLayout?.UpdateFromSettings();
         }
 
-        /// <summary>Saved in settings.json, then the layout is loaded again at that scale, where the window is.</summary>
+        /// <summary>
+        /// Saved in settings.json, then the layout is loaded again at that scale, where the window is, with the user's
+        /// marks.
+        /// </summary>
         public void SetScale(int percent)
         {
             LocalSettings.Scale = GSTHD.Layout.ClampScale(percent);
@@ -541,7 +546,7 @@ namespace GSTHD
             // Otherwise SetLocation puts it back where it was when the application last closed
             if (WindowState == FormWindowState.Normal)
                 Properties.Settings.Default.WindowLocation = Location;
-            ReloadActiveLayout();
+            ReloadActiveLayout(ActiveLayout.SaveState());
         }
 
         public void Reload()

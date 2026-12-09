@@ -1,4 +1,5 @@
-﻿using System.Drawing;
+﻿using System;
+using System.Drawing;
 using System.Windows.Forms;
 
 namespace GSTHD
@@ -166,6 +167,13 @@ namespace GSTHD
             ImageIndex = state.ImageIndex;
         }
 
+        internal void RestoreState(SongMarkerState state)
+        {
+            if (state.ImageIndex >= ImageNames.Length || (state.HoldsImage && state.HeldImageName == null)) return;
+            SetState(state);
+            UpdateImage();
+        }
+
         public void IncrementState()
         {
             RemoveImage = true;
@@ -209,7 +217,7 @@ namespace GSTHD
         public void CancelChanges() { }
     }
 
-    public class Song : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableAutocheckElement<int>
+    public class Song : TransparentPictureBox, IUpdatableFromSettings, IProgressibleElement, IDraggableAutocheckElement<int>, IKeepsState
     {
         private readonly Settings Settings;
         private readonly ProgressibleElementBehaviour ProgressBehaviour;
@@ -365,6 +373,15 @@ namespace GSTHD
         {
             ImageIndex = state;
             UpdateImage();
+        }
+
+        public object SaveState() => (ImageIndex, SongMarker.GetState());
+
+        public void RestoreState(object state)
+        {
+            if (!(state is ValueTuple<int, SongMarkerState> saved)) return;
+            if (saved.Item1 < ImageNames.Length) SetState(saved.Item1);
+            SongMarker.RestoreState(saved.Item2);
         }
 
         public void IncrementState()

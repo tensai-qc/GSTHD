@@ -12,7 +12,17 @@ namespace GSTHD
         public string Name;
 
         private readonly Color[] Colors;
-        private int ColorIndex;
+        private int colorIndex;
+
+        public int ColorIndex
+        {
+            get => colorIndex;
+            set
+            {
+                colorIndex = System.Math.Max(0, System.Math.Min(value, Colors.Length - 1));
+                UpdateColor();
+            }
+        }
 
         public Barren(Settings settings, string selectedPlace, Point lastLabelLocation, Label labelSettings)
         {
@@ -39,7 +49,7 @@ namespace GSTHD
             {
                 Colors[i] = Color.FromName(Settings.DefaultBarrenColors[i]);
             }
-            ColorIndex = 0;
+            colorIndex = 0;
             UpdateFromSettings();
         }
 
@@ -50,7 +60,7 @@ namespace GSTHD
 
         public void UpdateColor()
         {
-            LabelPlace.ForeColor = Colors[Settings.EnableBarrenColors ? ColorIndex : 0];
+            LabelPlace.ForeColor = Colors[Settings.EnableBarrenColors ? colorIndex : 0];
         }
 
         private void Mouse_ClickDown(object sender, MouseEventArgs e)
@@ -58,13 +68,13 @@ namespace GSTHD
             if (!Settings.EnableBarrenColors)
                 return;
 
-            if (e.Button == MouseButtons.Left && ColorIndex < Colors.Length - 1)
+            if (e.Button == MouseButtons.Left && colorIndex < Colors.Length - 1)
             {
-                ColorIndex++;
+                colorIndex++;
             }
-            else if (e.Button == MouseButtons.Right && ColorIndex > 0)
+            else if (e.Button == MouseButtons.Right && colorIndex > 0)
             {
-                ColorIndex--;
+                colorIndex--;
             }
             UpdateColor();
         }

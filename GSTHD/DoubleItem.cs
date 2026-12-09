@@ -5,7 +5,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    class DoubleItem : TransparentPictureBox, IDraggableAutocheckElement<int>
+    class DoubleItem : TransparentPictureBox, IDraggableAutocheckElement<int>, IKeepsState
     {
         // 0 to 3: neither half, left, right, both halves colored; 4 and 5: the left and right items, to drag
         readonly List<string> ListImageName;
@@ -77,6 +77,13 @@ namespace GSTHD
             isColoredLeft = (state & 1) != 0;
             isColoredRight = (state & 2) != 0;
             UpdateImage();
+        }
+
+        public object SaveState() => GetState();
+
+        public void RestoreState(object state)
+        {
+            if (state is int halves) SetState(halves & 3);
         }
 
         // Auto-check drag: the half dragged gets colored

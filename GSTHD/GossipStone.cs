@@ -12,7 +12,7 @@ namespace GSTHD
         public int HeldIndex;
     }
 
-    public class GossipStone : TransparentPictureBox, IProgressibleElement, IDraggableElement<GossipStoneState>
+    public class GossipStone : TransparentPictureBox, IProgressibleElement, IDraggableElement<GossipStoneState>, IKeepsState
     {
         private readonly Settings Settings;
         private readonly ProgressibleElementBehaviour ProgressBehaviour;
@@ -179,6 +179,16 @@ namespace GSTHD
             ImageIndex = state.ImageIndex;
             HeldCollection = state.HeldCollection;
             HeldIndex = state.HeldIndex;
+        }
+
+        public object SaveState() => GetState();
+
+        public void RestoreState(object state)
+        {
+            if (!(state is GossipStoneState saved) || saved.ImageIndex >= ImageNames.Length) return;
+            if (saved.HoldsImage && saved.HeldImageName == null) return;
+            SetState(saved);
+            UpdateImage();
         }
 
         public void IncrementState()
