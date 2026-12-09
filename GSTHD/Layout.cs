@@ -140,7 +140,14 @@ namespace GSTHD
             {
                 throw new InvalidLayoutFileException(FilePath, "LayoutSettings: Width and Height are required");
             }
-            Size = new Size(Math.Max(144, Scaling.Dim(Settings.Width)), Math.Max(80, Scaling.Dim(Settings.Height)));
+            Size = SizeAt(UserScale);
+        }
+
+        /// <param name="userScale">1 = 100 %.</param>
+        public Size SizeAt(double userScale)
+        {
+            var scaling = new LayoutScale(userScale, Dpi.Scale);
+            return new Size(Math.Max(144, scaling.Dim(Settings.Width)), Math.Max(80, scaling.Dim(Settings.Height)));
         }
 
         public const int MinScale = 1, MaxScale = 200;

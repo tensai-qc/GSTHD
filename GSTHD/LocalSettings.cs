@@ -11,6 +11,7 @@ namespace GSTHD
 
         public string ActiveLayout { get; set; } = string.Empty;
         public int Scale { get; set; } = 100;
+        public bool ResizeByEdges { get; set; } = true;
         public bool InvertScrollWheel { get; set; } = false;
         public Settings.DragButtonOption DragButton { get; set; } = Settings.DragButtonOption.Middle;
         public Settings.DragButtonOption AutocheckDragButton { get; set; } = Settings.DragButtonOption.None;

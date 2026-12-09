@@ -102,6 +102,7 @@
     </Compile>
     <Compile Include="Dialogs.cs" />
     <Compile Include="DownloadLayoutForm.cs" />
+    <Compile Include="EdgeResize.cs" />
     <Compile Include="ScaleForm.cs" />
     <Compile Include="ThemedDialog.cs" />
     <Compile Include="Dpi.cs" />

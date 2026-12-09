@@ -23,8 +23,10 @@ namespace GSTHD
         public LocalSettings LocalSettings { get; private set; }
         Layout ActiveLayout;
         internal Layout CurrentLayout => ActiveLayout;   // for the tests (GSTHD.Tests)
+        internal Form ResizeFrame => edgeResize.Frame;
         Settings ActiveSettings;
         CustomTitleBar titleBar;
+        EdgeResize edgeResize;
 
         private const int LayoutChromeWidth = 20;
         private const int LayoutChromeHeight = 43;
@@ -34,6 +36,7 @@ namespace GSTHD
             InitializeComponent();
 
             titleBar = new CustomTitleBar(this);
+            edgeResize = new EdgeResize(this, WindowSizeAt, SetScale, () => LocalSettings?.ResizeByEdges ?? false);
 
             // "Gossip Stones Tracker HD v0.9" -> "GSTHD v0.9"
             int version = Text.LastIndexOf(" v", StringComparison.Ordinal);
@@ -166,6 +169,9 @@ namespace GSTHD
             else if (m.Msg == 0x0005)   // WM_SIZE
                 minimized = m.WParam == (IntPtr)1;   // SIZE_MINIMIZED
 
+            if (edgeResize != null && edgeResize.HandleMessage(ref m))
+                return;
+
             if (titleBar != null && titleBar.HandleMessage(ref m, base.WndProc))
                 return;
 
@@ -297,14 +303,21 @@ namespace GSTHD
             ActiveLayout = layout;
             oldLayout?.Dispose();
             PostloadLayout();
-            if (marks != null) ActiveLayout.RestoreState(marks);
-            ShowLoadWarnings();
+            if (marks == null)
+                ShowLoadWarnings();
+            else
+            {
+                ActiveLayout.RestoreState(marks);
+                // Same layout, other scale (Scale…, each drag of the edges): its warnings were shown when it was loaded
+                LoadWarnings.Discard();
+            }
         }
 
         private void RemoveLayout()
         {
             if (ActiveLayout == null) return;
 
+            edgeResize.Detach();
             Controls.Clear();
             ActiveLayout.Dispose();
             ActiveLayout = null;
@@ -445,14 +458,20 @@ namespace GSTHD
 
         private void SetSize()
         {
-            double s = ActiveLayout.ScaleFactor;
+            layoutWindowSize = WindowSizeAt(ActiveLayout.UserScale);
+            Size = layoutWindowSize;
+        }
+
+        /// <param name="userScale">1 = 100 %.</param>
+        private Size WindowSizeAt(double userScale)
+        {
+            double s = userScale * Dpi.Scale;
+            Size layout = ActiveLayout.SizeAt(userScale);
 
             // Layout sizes include the margins of a native frame, which the window does not have
-            int visibleWidth = ActiveLayout.Size.Width - (int)System.Math.Round(LayoutChromeWidth * s);
-            int visibleHeight = ActiveLayout.Size.Height - (int)System.Math.Round(LayoutChromeHeight * s);
-
-            layoutWindowSize = new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
-            Size = layoutWindowSize;
+            int visibleWidth = layout.Width - (int)System.Math.Round(LayoutChromeWidth * s);
+            int visibleHeight = layout.Height - (int)System.Math.Round(LayoutChromeHeight * s);
+            return new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
         }
 
         private bool IsOnScreen(Point location, Size size)
@@ -524,6 +543,7 @@ namespace GSTHD
 
             ActiveSettings.SetLayoutSettings(ActiveLayout.Settings);
 
+            edgeResize.Attach((int)System.Math.Round(ActiveLayout.UserScale * 100));
             Controls.Add(ActiveLayout);
             SetBackImage();
         }
@@ -531,6 +551,7 @@ namespace GSTHD
         public void UpdateSettings()
         {
             ActiveLayout?.UpdateFromSettings();
+            edgeResize.UpdateFrame();
         }
 
         /// <summary>

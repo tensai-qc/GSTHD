@@ -257,22 +257,24 @@ namespace GSTHD.Tests
         /// </summary>
         public static Control HitTest(Control root, Point screenPoint)
         {
-            IntPtr found = root.Handle;
-            while (true)
+            IntPtr hit = HitChild(root.Handle, screenPoint);
+            return Control.FromHandle(hit != IntPtr.Zero ? hit : root.Handle);
+        }
+
+        // As Windows: the children first (z-order), the window itself only if none is hit; HTTRANSPARENT: not hit
+        private static IntPtr HitChild(IntPtr window, Point screenPoint)
+        {
+            for (IntPtr child = GetWindow(window, GW_CHILD); child != IntPtr.Zero; child = GetWindow(child, GW_HWNDNEXT))
             {
-                IntPtr hit = IntPtr.Zero;
-                for (IntPtr child = GetWindow(found, GW_CHILD); child != IntPtr.Zero; child = GetWindow(child, GW_HWNDNEXT))
-                {
-                    if (!IsWindowVisible(child)) continue;
-                    GetWindowRect(child, out RECT r);
-                    if (screenPoint.X < r.Left || screenPoint.X >= r.Right || screenPoint.Y < r.Top || screenPoint.Y >= r.Bottom) continue;
-                    if ((int)SendMessage(child, WM_NCHITTEST, IntPtr.Zero, PackPoint(screenPoint)) == HTTRANSPARENT) continue;
-                    hit = child;
-                    break;
-                }
-                if (hit == IntPtr.Zero) return Control.FromHandle(found);
-                found = hit;
+                if (!IsWindowVisible(child)) continue;
+                GetWindowRect(child, out RECT r);
+                if (screenPoint.X < r.Left || screenPoint.X >= r.Right || screenPoint.Y < r.Top || screenPoint.Y >= r.Bottom) continue;
+                IntPtr inner = HitChild(child, screenPoint);
+                if (inner != IntPtr.Zero) return inner;
+                if ((int)SendMessage(child, WM_NCHITTEST, IntPtr.Zero, PackPoint(screenPoint)) != HTTRANSPARENT)
+                    return child;
             }
+            return IntPtr.Zero;
         }
 
         public static void Click(Control target, Point screenPoint, MouseButtons button)

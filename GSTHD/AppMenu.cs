@@ -17,6 +17,7 @@ namespace GSTHD
             public ToolStripMenuItem LoadLayout;
             public ToolStripMenuItem Settings;
             public ToolStripMenuItem Scale;
+            public ToolStripMenuItem ResizeByEdges;
             public ToolStripMenuItem Reload;
 
             // Scroll Wheel
@@ -104,8 +105,18 @@ namespace GSTHD
             var optionMenu = new ToolStripMenuItem("Settings");
             Items.Settings = optionMenu;
             {
-                Items.Scale = new ToolStripMenuItem("Scale…", null, Menu_Scale);
-                optionMenu.DropDownItems.Add(Items.Scale);
+                var sizeSubMenu = new ToolStripMenuItem("Size");
+                {
+                    Items.Scale = new ToolStripMenuItem("Scale…", null, Menu_Scale);
+                    sizeSubMenu.DropDownItems.Add(Items.Scale);
+
+                    Items.ResizeByEdges = new ToolStripMenuItem("Resizable Window", null, Menu_ToggleResizeByEdges)
+                    {
+                        CheckOnClick = true,
+                    };
+                    sizeSubMenu.DropDownItems.Add(Items.ResizeByEdges);
+                }
+                optionMenu.DropDownItems.Add(sizeSubMenu);
 
                 var scrollWheelSubMenu = new ToolStripMenuItem("Scroll Wheel");
                 {
@@ -209,6 +220,7 @@ namespace GSTHD
         /// <summary>Sets the check marks from the settings (again after Reload, which reads them from disk).</summary>
         public void ReadSettings()
         {
+            Items.ResizeByEdges.Checked = LocalSettings.ResizeByEdges;
             Items.InvertScrollWheel.Checked = LocalSettings.InvertScrollWheel;
             Items.Wraparound.Checked = LocalSettings.DefaultDungeonNames.Wraparound.Value;
 
@@ -409,6 +421,12 @@ namespace GSTHD
         {
             Form.LoadLayout((string)((ToolStripMenuItem)sender).Tag);
             CheckActiveLayout();
+        }
+
+        private void Menu_ToggleResizeByEdges(object sender, EventArgs e)
+        {
+            LocalSettings.ResizeByEdges = Items.ResizeByEdges.Checked;
+            SaveSettings();
         }
 
         private void Menu_ToggleInvertScrollWheel(object sender, EventArgs e)

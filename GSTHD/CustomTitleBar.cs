@@ -20,6 +20,7 @@ namespace GSTHD
         private static readonly int GlyphHalf = Dpi.Px(5);
         private static readonly float GlyphPen = Math.Max(1, Dpi.Px(1));
         private const int ButtonCount = 4;
+        public static int ButtonsWidth => ButtonWidth * ButtonCount;
         private static readonly float DotRadius = 1.5f * (float)Dpi.Scale;
         private static readonly float DotSpacing = 6f * (float)Dpi.Scale;
 

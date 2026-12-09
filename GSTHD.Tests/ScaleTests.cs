@@ -11,7 +11,7 @@ using NUnit.Framework;
 
 namespace GSTHD.Tests
 {
-    /// <summary>The layouts' scale: settings.json's Scale (Menu → Scale…), no longer the layout's.</summary>
+    /// <summary>The layouts' scale: settings.json's Scale (Menu → Settings → Size → Scale…), no longer the layout's.</summary>
     [TestFixture]
     public class ScaleTests
     {
@@ -93,6 +93,250 @@ namespace GSTHD.Tests
             }
         }
 
+        const int WM_NCHITTEST = 0x84, WM_SETCURSOR = 0x20, WM_NCLBUTTONDOWN = 0xA1, WM_MOUSEMOVE = 0x200, WM_LBUTTONUP = 0x202;
+        const int HTLEFT = 10, HTRIGHT = 11, HTBOTTOMRIGHT = 17;
+
+        static IntPtr Pack(Point p) => (IntPtr)((p.Y << 16) | (p.X & 0xFFFF));
+
+        static int HitTest(IntPtr window, Point screen) =>
+            SendMessage(window, WM_NCHITTEST, IntPtr.Zero, Pack(screen)).ToInt32();
+
+        // As the mouse: pressed just outside an edge, moved by (dx, dy); the window's bounds during the drag. No pumping
+        // until the release: the real mouse cannot move the captured window meanwhile.
+        static Rectangle Drag(MainForm form, int edge, Point from, int dx, int dy)
+        {
+            SendMessage(form.ResizeFrame.Handle, WM_NCLBUTTONDOWN, (IntPtr)edge, Pack(from));
+            Point to = form.PointToClient(new Point(from.X + dx, from.Y + dy));
+            SendMessage(form.Handle, WM_MOUSEMOVE, (IntPtr)1, Pack(to));
+            return form.Bounds;
+        }
+
+        static void Release(Form form)
+        {
+            SendMessage(form.Handle, WM_LBUTTONUP, IntPtr.Zero, IntPtr.Zero);
+            AppSession.Pump();
+        }
+
+        static int SavedScale() =>
+            (int)JObject.Parse(File.ReadAllText(Path.Combine(TestFolder.Root, "settings.json")))["Scale"];
+
+        [Test]
+        public void WarningsShownOnceAcrossScaleChanges()
+        {
+            string layout = WriteLayout(new JObject { ["BackgroundImage"] = "__missing_for_test.png" });
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                AppSession.Pump();
+                int atLoad = session.Messages.Count(m => m.Contains("__missing_for_test.png"));
+                if (atLoad != 1)
+                    problems.Add($"Loading a layout with a missing image: 1 warning expected, {atLoad} shown.");
+
+                session.Form.SetScale(120);
+                AppSession.Pump();
+                session.Form.SetScale(90);
+                AppSession.Pump();
+                int afterScale = session.Messages.Count(m => m.Contains("__missing_for_test.png"));
+                if (afterScale != atLoad)
+                    problems.Add($"Changing the scale twice: no new warning expected, {afterScale - atLoad} more shown.");
+
+                session.Form.Reload();
+                AppSession.Pump();
+                int afterReload = session.Messages.Count(m => m.Contains("__missing_for_test.png"));
+                if (afterReload != afterScale + 1)
+                    problems.Add($"Reload: the warning should be shown again (files may have changed), {afterReload - afterScale} shown.");
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
+
+        [Test]
+        public void EdgesAreResizeZones()
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                Form frame = session.Form.ResizeFrame;
+                Assert.That(frame != null && frame.Visible, "No band around the window to resize it.");
+
+                Rectangle w = session.Form.Bounds;
+                int b = EdgeResize.Border, middleX = w.Left + w.Width / 2, middleY = w.Top + w.Height / 2;
+                if (frame.Bounds != Rectangle.Inflate(w, b, b))
+                    problems.Add($"The band should surround the window by {b} px ({Rectangle.Inflate(w, b, b)}), it is at {frame.Bounds}.");
+
+                // Just outside the window, as native windows
+                var outside = new (string where, Point point, int hit)[]
+                {
+                    ("right", new Point(w.Right + 1, middleY), 11),
+                    ("left", new Point(w.Left - 2, middleY), 10),
+                    ("bottom", new Point(middleX, w.Bottom + 1), 15),
+                    ("top", new Point(middleX, w.Top - 2), 12),
+                    ("bottom right corner", new Point(w.Right + 1, w.Bottom + 1), 17),
+                    ("left, near the bottom", new Point(w.Left - 2, w.Bottom - 2 * b), 16),
+                    ("top, near the right", new Point(w.Right - 2 * b, w.Top - 2), 14),
+                };
+                foreach (var e in outside)
+                {
+                    int hit = HitTest(frame.Handle, e.point);
+                    if (hit != e.hit)
+                        problems.Add($"Outside the window, {e.where}: hit-test {hit}, expected {e.hit}.");
+                    if (!frame.Region.IsVisible(frame.PointToClient(e.point)))
+                        problems.Add($"Outside the window, {e.where}: not in the band (the mouse would not reach it).");
+                }
+                if (frame.Region.IsVisible(frame.PointToClient(new Point(middleX, middleY))))
+                    problems.Add("The band covers the inside of the window.");
+
+                // Inside, the window's own edges are left alone
+                var inside = new (string where, Point point, int hit)[]
+                {
+                    ("right edge", new Point(w.Right - 2, middleY), 1),
+                    ("bottom edge", new Point(middleX, w.Bottom - 2), 1),
+                    ("top edge, title bar", new Point(w.Left + 30, w.Top + 1), 2),
+                };
+                foreach (var e in inside)
+                {
+                    int hit = HitTest(session.Form.Handle, e.point);
+                    if (hit != e.hit)
+                        problems.Add($"Inside the window, {e.where}: hit-test {hit}, expected {e.hit} (no resizing inside).");
+                }
+                var reached = Input.HitTest(session.Form, new Point(w.Right - 2, middleY));
+                if (reached != session.Layout)
+                    problems.Add($"A click just inside the right edge should reach the layout, it reaches {reached?.Name ?? "nothing"}.");
+
+                // The resize cursors (Windows shows them only for windows with a sizing frame)
+                var cursors = new (int hit, Cursor cursor)[] { (10, Cursors.SizeWE), (15, Cursors.SizeNS), (17, Cursors.SizeNWSE), (16, Cursors.SizeNESW) };
+                foreach (var c in cursors)
+                {
+                    Cursor.Current = Cursors.Default;
+                    IntPtr handled = SendMessage(frame.Handle, WM_SETCURSOR, frame.Handle, (IntPtr)((WM_MOUSEMOVE << 16) | c.hit));
+                    if (handled != (IntPtr)1 || Cursor.Current != c.cursor)
+                        problems.Add($"Over the edge {c.hit}: the cursor should be {c.cursor}, it is {Cursor.Current}.");
+                }
+                Cursor.Current = Cursors.Default;
+
+                // The band follows the window
+                session.Form.Location = new Point(w.Left + 50, w.Top + 30);
+                AppSession.Pump();
+                Rectangle moved = Rectangle.Inflate(session.Form.Bounds, b, b);
+                if (frame.Bounds != moved)
+                    problems.Add($"Window moved: the band should follow ({moved}), it is at {frame.Bounds}.");
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
+
+        [Test]
+        public void ResizingCanBeTurnedOff()
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                var form = session.Form;
+                if (!form.LocalSettings.ResizeByEdges)
+                    problems.Add("Resizable Window should be on by default.");
+
+                form.LocalSettings.ResizeByEdges = false;
+                form.UpdateSettings();
+                AppSession.Pump();
+                if (form.ResizeFrame != null && form.ResizeFrame.Visible)
+                    problems.Add("Resizable Window turned off: the band around the window should be gone.");
+                form.Location = new Point(form.Left + 20, form.Top);
+                AppSession.Pump();
+                if (form.ResizeFrame != null && form.ResizeFrame.Visible)
+                    problems.Add("Resizable Window turned off, window moved: the band should not come back.");
+
+                form.LocalSettings.ResizeByEdges = true;
+                form.UpdateSettings();
+                AppSession.Pump();
+                if (form.ResizeFrame == null || !form.ResizeFrame.Visible)
+                    problems.Add("Resizable Window turned on again: the band around the window should be back.");
+                else if (form.ResizeFrame.Bounds != Rectangle.Inflate(form.Bounds, EdgeResize.Border, EdgeResize.Border))
+                    problems.Add($"Turned on again: the band should surround the window, it is at {form.ResizeFrame.Bounds} (window {form.Bounds}).");
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
+
+        [Test]
+        public void DraggingAnEdgeChangesTheScale()
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                var form = session.Form;
+                Rectangle start = form.Bounds;
+                int middleY = start.Top + start.Height / 2;
+
+                // Right edge, half the width further: 150 %, the height follows
+                Rectangle during = Drag(form, HTRIGHT, new Point(start.Right + 1, middleY), start.Width / 2, 0);
+                if (during.Location != start.Location)
+                    problems.Add($"Right edge dragged: the window should stay at {start.Location}, it moves to {during.Location}.");
+                if (during.Width <= start.Width || during.Height <= start.Height)
+                    problems.Add($"Right edge dragged wider: the window should grow, width and height ({start.Size} before), it is {during.Size}.");
+                Release(form);
+                if (SavedScale() != 150)
+                    problems.Add($"Right edge dragged to 1.5 × the width: settings.json's Scale should be 150, it is {SavedScale()}.");
+                if (session.Layout.Width != 420)
+                    problems.Add($"At 150 %, the 300 px wide layout should show 420 px, it shows {session.Layout.Width} px.");
+                if (form.Bounds != during)
+                    problems.Add($"After the release, the window should keep the size shown during the drag ({during}), it is {form.Bounds}.");
+
+                // Left edge, back to the start width: the right edge stays
+                Rectangle before = form.Bounds;
+                during = Drag(form, HTLEFT, new Point(before.Left - 2, middleY), before.Width - start.Width, 0);
+                if (during.Right != before.Right || during.Top != before.Top)
+                    problems.Add($"Left edge dragged: the right and top edges should stay ({before.Right}, {before.Top}), they move to ({during.Right}, {during.Top}).");
+                if (during.Size != start.Size)
+                    problems.Add($"Left edge dragged back to the start width: the size should be {start.Size} (100 %), it is {during.Size}.");
+                Release(form);
+                if (SavedScale() != 100)
+                    problems.Add($"Back to the start width: settings.json's Scale should be 100, it is {SavedScale()}.");
+                if (form.Bounds != during)
+                    problems.Add($"After the release, the window should be at {during}, it is {form.Bounds}.");
+
+                if (session.Messages.Count > 0)
+                    problems.Add("Messages: " + string.Join(" | ", session.Messages));
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
+
+        [Test]
+        public void DraggingStopsAtTheTitleBarWidth()
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                Rectangle start = session.Form.Bounds;
+                Rectangle during = Drag(session.Form, HTBOTTOMRIGHT, new Point(start.Right + 1, start.Bottom + 1), -start.Width, -start.Height);
+                int needed = CustomTitleBar.ButtonsWidth + Dpi.Px(48);
+                if (during.Width < needed)
+                    problems.Add($"Dragged very small: the window should keep room for the title bar's buttons ({needed} px), it is {during.Width} px wide.");
+                Release(session.Form);
+                if (SavedScale() >= 100 || SavedScale() < EdgeResize.MinDragScale)
+                    problems.Add($"Dragged very small: settings.json's Scale should be between {EdgeResize.MinDragScale} and 99, it is {SavedScale()}.");
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
+
+        [Test]
+        public void DragCancelledWhenTheMouseIsLost()
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.0))
+            {
+                var problems = new List<string>();
+                Rectangle start = session.Form.Bounds;
+                Drag(session.Form, HTRIGHT, new Point(start.Right + 1, start.Top + start.Height / 2), start.Width, 0);
+                session.Form.Capture = false;   // as Alt+Tab during the drag
+                AppSession.Pump();
+                if (session.Form.Bounds != start)
+                    problems.Add($"Drag cancelled: the window should be back to {start}, it is {session.Form.Bounds}.");
+                if (SavedScale() != 100)
+                    problems.Add($"Drag cancelled: settings.json's Scale should stay 100, it is {SavedScale()}.");
+                Assert.That(problems, Is.Empty, string.Join("\n", problems));
+            }
+        }
         static IEnumerable<TestCaseData> LayoutCases()
         {
             foreach (string layout in TestFolder.Layouts())

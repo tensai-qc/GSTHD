@@ -25,7 +25,7 @@ namespace GSTHD
             collecting = true;
         }
 
-        /// <summary>The load failed: an error is shown instead, warnings are dropped.</summary>
+        /// <summary>Warnings dropped: the load failed (an error is shown instead), or they were already shown.</summary>
         public static void Discard()
         {
             collecting = false;
