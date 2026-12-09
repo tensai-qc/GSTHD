@@ -81,7 +81,13 @@ namespace GSTHD
             MakeMenu();
 
             PopupMenu = new ContextMenuStrip();
-            PopupMenu.Items.AddRange(new ToolStripItem[] { Items.LoadLayout, Items.Settings, Items.Reload });
+            Version version = typeof(AppMenu).Assembly.GetName().Version;
+            PopupMenu.Items.AddRange(new ToolStripItem[]
+            {
+                Items.LoadLayout, Items.Settings, Items.Reload,
+                new ToolStripSeparator(),
+                new ToolStripMenuItem($"Version {version.Major}.{version.Minor}.{version.Build}") { Enabled = false },
+            });
 
             ReadSettings();
         }
