@@ -130,7 +130,7 @@ namespace GSTHD.Tests
             });
         }
 
-        [TestCase(false, "{ \"version\": 2, \"layouts\": [] }", "This list of layouts needs a newer version of GSTHD.")]
+        [TestCase(false, "{ \"version\": 3, \"layouts\": [] }", "This list of layouts needs a newer version of GSTHD.")]
         [TestCase(true, null, "Could not get the list of layouts. Check your connection.")]
         [TestCase(false, null, "The list of layouts was not found.")]
         [TestCase(false, "oops", "The list of layouts is invalid.")]

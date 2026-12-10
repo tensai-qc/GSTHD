@@ -25,7 +25,7 @@ namespace GSTHD
     {
         internal static ILayoutRepository Repository = new WebLayoutRepository(WebLayoutRepository.MainBranch);
 
-        private const int IndexVersion = 1;
+        private const int IndexVersion = 2;
         private const string Caption = "Download Layout";
         private const string LayoutsPrefix = "Layouts/";
 

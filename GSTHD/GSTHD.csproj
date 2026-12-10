@@ -108,6 +108,7 @@
     <Compile Include="Dpi.cs" />
     <Compile Include="GSTHDException.cs" />
     <Compile Include="ImageCache.cs" />
+    <Compile Include="ResourceFiles.cs" />
     <Compile Include="LoadWarnings.cs" />
     <Compile Include="MenuTheme.cs" />
     <Compile Include="NativeMenuTheme.cs" />

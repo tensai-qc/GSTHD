@@ -46,13 +46,14 @@ namespace GSTHD
 
         private void BuildFrames(string file, double scale, float intensity)
         {
-            if (!System.IO.File.Exists(@"Resources/" + file))
+            string path = ResourceFiles.Find(file);
+            if (path == null)
             {
                 LoadWarnings.MissingImage(file);
                 return;
             }
 
-            using (var src = Image.FromFile(@"Resources/" + file))
+            using (var src = Image.FromFile(path))
             {
                 if (src.Width != src.Height)
                 {

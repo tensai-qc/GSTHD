@@ -17,7 +17,8 @@ namespace GSTHD
             Image copy;
             try
             {
-                using (var fromFile = Image.FromFile(@"Resources/" + fileName))
+                string path = ResourceFiles.Find(fileName) ?? throw new System.IO.FileNotFoundException(null, fileName);
+                using (var fromFile = Image.FromFile(path))
                     copy = new Bitmap(fromFile);
             }
             catch (Exception ex) when (ex is System.IO.IOException || ex is OutOfMemoryException || ex is ArgumentException)

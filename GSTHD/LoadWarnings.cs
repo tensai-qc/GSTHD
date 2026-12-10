@@ -45,7 +45,7 @@ namespace GSTHD
             {
                 if (!(value.Value is string name)) continue;
                 if (!ImageExtensions.Any(ext => name.EndsWith(ext, System.StringComparison.OrdinalIgnoreCase))) continue;
-                if (!File.Exists(Path.Combine("Resources", name))) MissingImage(name);
+                if (ResourceFiles.Find(name) == null) MissingImage(name);
             }
         }
 
