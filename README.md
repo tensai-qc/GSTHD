@@ -38,4 +38,6 @@ Built on Hapax and Drekorig's tracker; your layouts keep working.
 - A background image, and a sometimes hints list per layout
 - Default sections: set fonts, colors and sizes once for a whole category, for every layout in `settings.json`  or for one layout in its `AppSize` section
 - Font sizes in px or decimal points (13.5pt)
+- Rounded corners for text boxes and sometimes hints (`BorderRadius`)
+- Images sorted into folders (Songs, Hints, Medallions...): layouts using the old names still work
 - Want your layout in the Download list? Send a pull request to [GSTHD-Layouts](https://github.com/tensai-qc/GSTHD-Layouts)
