@@ -65,6 +65,7 @@ namespace GSTHD
         public int Height { get; set; }
         public Color BorderColor { get; set; }
         public int TextPadding { get; set; }
+        public int BorderRadius { get; set; }
 
         public override void Scale(LayoutScale s)
         {
@@ -73,6 +74,7 @@ namespace GSTHD
             Height = s.Dim(Height);
             FontSize = s.Font(FontSize);
             TextPadding = s.Dim(TextPadding);
+            BorderRadius = s.Dim(BorderRadius);
         }
     }
 

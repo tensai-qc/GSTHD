@@ -35,6 +35,7 @@ namespace GSTHD
         private readonly Color borderColor;
         // None: the edit control's own margins, which depend on the font
         private readonly int? textPadding;
+        private readonly int borderRadius;
         private Bitmap tintedBorder;
 
         protected LayoutTextBox()
@@ -60,6 +61,7 @@ namespace GSTHD
             this.Name = data.Name;
             this.borderColor = data.BorderColor;
             this.textPadding = System.Math.Max(0, data.TextPadding);
+            this.borderRadius = System.Math.Max(0, data.BorderRadius);
             this.Location = new Point(data.X, data.Y);
             this.Size = new Size(data.Width, data.Height);
         }
@@ -68,8 +70,11 @@ namespace GSTHD
             BorderStyle == BorderStyle.Fixed3D && Application.RenderWithVisualStyles &&
             VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL));
 
+        // Drawn here rather than the themed border
+        private bool Rounded => borderRadius > 0;
+
         // Otherwise left to Windows, text at the top
-        private bool PaintsNonClient => BorderStyle == BorderStyle.None || ThemedBorder;
+        private bool PaintsNonClient => BorderStyle == BorderStyle.None || Rounded || ThemedBorder;
 
         protected override void WndProc(ref Message m)
         {
@@ -80,9 +85,14 @@ namespace GSTHD
                 return;
             }
 
+            // lParam starts with the window rectangle, replaced by the client one: a RECT (wParam 0, at creation) or
+            // NCCALCSIZE_PARAMS.rgrc[0]
+            RECT window = default(RECT);
+            if (m.Msg == WM_NCCALCSIZE && PaintsNonClient)
+                window = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
+
             base.WndProc(ref m);
 
-            // lParam starts with the client rectangle whatever wParam: a RECT (0, at creation) or NCCALCSIZE_PARAMS.rgrc[0]
             if (m.Msg == WM_NCCALCSIZE && PaintsNonClient)
             {
                 var rect = (RECT)Marshal.PtrToStructure(m.LParam, typeof(RECT));
@@ -91,9 +101,33 @@ namespace GSTHD
                 {
                     rect.Top += extra / 2;
                     rect.Bottom = rect.Top + FontHeight;
-                    Marshal.StructureToPtr(rect, m.LParam, false);
                 }
+                if (Rounded)
+                {
+                    // The edit fills its client area square: keep its corners inside the rounded shape and its border
+                    int inset = CornerInset(window.Right - window.Left, window.Bottom - window.Top, rect.Top - window.Top, rect.Left - window.Left);
+                    rect.Left = System.Math.Max(rect.Left, window.Left + inset);
+                    rect.Right = System.Math.Max(rect.Left, System.Math.Min(rect.Right, window.Right - inset));
+                }
+                Marshal.StructureToPtr(rect, m.LParam, false);
             }
+        }
+
+        // The client area is moved further in around the corners: not the border's width
+        private int NativeEdge =>
+            BorderStyle == BorderStyle.Fixed3D ? SystemInformation.Border3DSize.Width :
+            BorderStyle == BorderStyle.FixedSingle ? SystemInformation.BorderSize.Width : 0;
+
+        private int Radius(int width, int height) => System.Math.Min(borderRadius, System.Math.Min(width, height) / 2);
+
+        /// <summary>How far from the side the inside of the border leaves a line starting <paramref name="top"/> pixels down.</summary>
+        private int CornerInset(int width, int height, int top, int border)
+        {
+            // The border's inner edge: a curve of radius r around the same center as the outer one
+            double r = Radius(width, height) - border;
+            double dy = r - (top - border);
+            if (r <= 0 || dy <= 0) return border;
+            return (int)System.Math.Ceiling(border + r - System.Math.Sqrt(System.Math.Max(0, r * r - dy * dy)));
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -154,6 +188,12 @@ namespace GSTHD
         /// <summary>bounds: the whole window; client: the text line, excluded from the clip.</summary>
         private void PaintNonClient(Graphics g, Rectangle bounds, Rectangle client)
         {
+            if (Rounded)
+            {
+                PaintRounded(g, bounds, System.Math.Max(1, NativeEdge));
+                return;
+            }
+
             if (!ThemedBorder)
             {
                 using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, bounds);
@@ -180,6 +220,70 @@ namespace GSTHD
             int border = System.Math.Max(0, client.X);
             var inside = Rectangle.Inflate(bounds, -border, -border);
             using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, inside);
+        }
+
+        /// <summary>
+        /// The corners show what the parent paints behind the box: its color, and its background image. The border is
+        /// as thick as the native one.
+        /// </summary>
+        private void PaintRounded(Graphics g, Rectangle bounds, int thickness)
+        {
+            Control parent = Parent;
+            using (var brush = new SolidBrush(parent?.BackColor ?? BackColor)) g.FillRectangle(brush, bounds);
+            if (parent?.BackgroundImage != null && parent.BackgroundImageLayout == ImageLayout.None)
+                g.DrawImageUnscaled(parent.BackgroundImage, -Left, -Top);
+
+            float r = Radius(bounds.Width, bounds.Height);
+            // The pen is centered on the path: through the middle of the border
+            float half = thickness / 2f;
+            var shape = RectangleF.Inflate(bounds, -half, -half);
+            using (var path = RoundedRectangle(shape, System.Math.Max(half, r - half)))
+            using (var brush = new SolidBrush(BackColor))
+            {
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.PixelOffsetMode = PixelOffsetMode.Half;
+                g.FillPath(brush, path);
+                Color border = borderColor.IsEmpty ? NativeBorderColor() : borderColor;
+                if (!border.IsEmpty)
+                    using (var pen = new Pen(border, thickness)) g.DrawPath(pen, path);
+            }
+        }
+
+        private static Color? nativeBorderColor;
+
+        /// <summary>The themed border's color, from the middle of its top edge.</summary>
+        private static Color NativeBorderColor()
+        {
+            if (nativeBorderColor is Color known) return known;
+            Color color = SystemColors.WindowFrame;
+            if (Application.RenderWithVisualStyles &&
+                VisualStyleRenderer.IsElementDefined(VisualStyleElement.CreateElement("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL)))
+            {
+                using (var bmp = new Bitmap(40, 20))
+                {
+                    using (Graphics g = Graphics.FromImage(bmp))
+                    {
+                        // Opaque: drawn on transparent, the edge keeps some of its antialiasing
+                        g.Clear(Color.Black);
+                        new VisualStyleRenderer("EDIT", EP_EDITBORDER_NOSCROLL, EPSN_NORMAL).DrawBackground(g, new Rectangle(0, 0, 40, 20));
+                    }
+                    color = bmp.GetPixel(20, 0);
+                }
+            }
+            nativeBorderColor = color;
+            return color;
+        }
+
+        private static GraphicsPath RoundedRectangle(RectangleF r, float radius)
+        {
+            float d = radius * 2;
+            var path = new GraphicsPath();
+            path.AddArc(r.Left, r.Top, d, d, 180, 90);
+            path.AddArc(r.Right - d, r.Top, d, d, 270, 90);
+            path.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            path.AddArc(r.Left, r.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
         }
 
         /// <summary>
