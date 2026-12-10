@@ -89,10 +89,6 @@ namespace GSTHD
 
             if (data.IsCounter)
             {
-                var countPosition = data.CountPosition.IsEmpty
-                    ? new Size(0, -(int)System.Math.Round(7 * scale))
-                    : data.CountPosition;
-
                 int labelW = System.Math.Max(1, (int)System.Math.Round(40 * scale));
                 int labelH = System.Math.Max(1, (int)System.Math.Round(30 * scale));
 
@@ -113,9 +109,7 @@ namespace GSTHD
                         : ContentAlignment.MiddleCenter,
                     Height = labelH,
                     Width = labelW,
-                    Location = new Point(
-                        (data.Size.Width / 2) + countPosition.Width - (int)System.Math.Round(19 * scale),
-                        (data.Size.Height / 2) + countPosition.Height - (int)System.Math.Round(15 * scale)),
+                    Location = data.CountLocation,
                 };
 
                 // The picture box gets no mouse event over the label. Not the wheel: both would get it

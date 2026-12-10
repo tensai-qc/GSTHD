@@ -17,6 +17,7 @@ namespace GSTHD
         }
 
         public int Pos(int v) => (int)Math.Round(v * factor);
+        public int Floor(double v) => (int)Math.Floor(v * factor);
         public Size Pos(Size s) => new Size(Pos(s.Width), Pos(s.Height));
         public int Dim(int v) => v <= 0 ? v : Math.Max(1, Pos(v));
         public Size Dim(Size s) => new Size(Dim(s.Width), Dim(s.Height));
@@ -111,12 +112,22 @@ namespace GSTHD
 
         [JsonIgnore] public bool IsCounter { get; set; }
 
+        /// <summary>The counter label's top-left corner in the item, scaled.</summary>
+        [JsonIgnore] public Point CountLocation { get; private set; }
+
         [JsonIgnore]
         public bool DeclaresCounter =>
             CountMin.HasValue || CountMax.HasValue || DefaultValue.HasValue || Step.HasValue || Steps != null;
 
         public override void Scale(LayoutScale s)
         {
+            // Rounded once, down: rounding each term (half the item, the position, the label's half size) could
+            // put the text a pixel lower or further right, cut when the layout places it flush with the edge.
+            Size position = CountPosition.IsEmpty ? new Size(0, -7) : CountPosition;
+            CountLocation = new Point(
+                s.Floor(Size.Width / 2.0 + position.Width - 19),
+                s.Floor(Size.Height / 2.0 + position.Height - 15));
+
             base.Scale(s);
             CountPosition = s.Pos(CountPosition);
             FontSize = s.Font(FontSize);
