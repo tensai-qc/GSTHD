@@ -1,4 +1,4 @@
-# Gossip Stones Tracker HD v0.9
+# Gossip Stones Tracker HD v0.10
 Fork of Drekorig (`Drekorig#2506`)'s [Gossip Stones Tracker](https://github.com/Draeko/ootr_gst/tree/ladder_version) for the [Ocarina of Time Randomizer](https://ootrandomizer.com)
 
 Originally made by Hapax (`Hapax#1729`). **Work in progress.**
@@ -40,4 +40,6 @@ Built on Hapax and Drekorig's tracker; your layouts keep working.
 - Font sizes in px or decimal points (13.5pt)
 - Rounded corners for text boxes and sometimes hints (`BorderRadius`)
 - Images sorted into folders (Songs, Hints, Medallions...): layouts using the old names still work
+- Groups (`Groups`): elements placed relative to their group, moved together
+- Templates (`Template`): a group shared by several layouts, each changing only what differs
 - Want your layout in the Download list? Send a pull request to [GSTHD-Layouts](https://github.com/tensai-qc/GSTHD-Layouts)
