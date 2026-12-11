@@ -35,6 +35,15 @@ namespace GSTHD
                 ApplyForeColor(child, foreground);
         }
 
+        /// <summary>The color with a share (0 to 1) of the background mixed in.</summary>
+        public static Color Blend(Color color, Color background, float amount)
+        {
+            return Color.FromArgb(
+                (int)System.Math.Round(color.R + (background.R - color.R) * amount),
+                (int)System.Math.Round(color.G + (background.G - color.G) * amount),
+                (int)System.Math.Round(color.B + (background.B - color.B) * amount));
+        }
+
         private class ThemedRenderer : ToolStripProfessionalRenderer
         {
             private readonly bool isDark;
@@ -77,14 +86,6 @@ namespace GSTHD
             }
 
             private const float ShortcutDimming = 0.35f;   // share of the background mixed into a shortcut's color
-
-            private static Color Blend(Color color, Color background, float amount)
-            {
-                return Color.FromArgb(
-                    (int)Math.Round(color.R + (background.R - color.R) * amount),
-                    (int)Math.Round(color.G + (background.G - color.G) * amount),
-                    (int)Math.Round(color.B + (background.B - color.B) * amount));
-            }
 
             protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
             {

@@ -138,12 +138,29 @@ namespace GSTHD.Tests
             {
                 WriteIndex("Layouts/Tensai/S9.json", "Layouts/Tensai/S10.json", "Layouts/A.json",
                     "../evil.json", "Layouts/../settings.json", "C:/evil.json", "Hints/x.json", "Layouts/x.txt", "Layouts\\x.json");
-                var list = LayoutDownloader.ListAsync().GetAwaiter().GetResult();
+                var list = LayoutDownloader.ListAsync().GetAwaiter().GetResult().Select(entry => entry.Path);
                 var expected = new[] { "Layouts/A.json", "Layouts/Tensai/S9.json", "Layouts/Tensai/S10.json" };
                 if (!list.SequenceEqual(expected))
                     problems.Add($"Expected {string.Join(", ", expected)}, got {string.Join(", ", list)}.");
                 if (LayoutDownloader.DisplayName("Layouts/Tensai/S10.json") != "Tensai/S10")
                     problems.Add("The name shown for Layouts/Tensai/S10.json should be Tensai/S10.");
+            });
+        }
+
+        [Test]
+        public void ListMarksLayoutsForANewerVersion()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteRepo("index.json", @"{ ""version"": 3, ""layouts"": [
+                    { ""path"": ""Layouts/Old.json"" },
+                    { ""path"": ""Layouts/Groups.json"", ""version"": 3 },
+                    { ""path"": ""Layouts/Future.json"", ""version"": 4 } ] }");
+                var list = LayoutDownloader.ListAsync().GetAwaiter().GetResult()
+                    .Select(entry => entry.Path + (entry.TooNew ? " (needs a newer version)" : ""));
+                var expected = new[] { "Layouts/Future.json (needs a newer version)", "Layouts/Groups.json", "Layouts/Old.json" };
+                if (!list.SequenceEqual(expected))
+                    problems.Add($"Expected {string.Join(", ", expected)}, got {string.Join(", ", list)}.");
             });
         }
 

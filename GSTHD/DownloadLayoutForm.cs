@@ -11,7 +11,7 @@ namespace GSTHD
     class DownloadLayoutForm : ThemedDialog
     {
         private readonly LayoutDownloader downloader;
-        private readonly TreeView tree;
+        private readonly NoteTreeView tree;
 
         private const string DownloadText = "Download", DownloadingText = "Downloading…";
         private readonly Label message;   // in place of the tree: loading, no layouts, problem
@@ -28,7 +28,7 @@ namespace GSTHD
             int margin = Dpi.Px(12), buttonHeight = Dpi.Px(28);
             int buttonWidth = System.Math.Max(Dpi.Px(88), TextRenderer.MeasureText(DownloadingText, Font).Width + Dpi.Px(16));
 
-            tree = new TreeView
+            tree = new NoteTreeView
             {
                 Dock = DockStyle.Fill,
                 BorderStyle = BorderStyle.None,
@@ -40,6 +40,8 @@ namespace GSTHD
                 BackColor = field,
                 ForeColor = foreground,
                 TreeViewNodeSorter = new FoldersFirst(),
+                NoteColor = Dimmed,
+                Note = node => node.Tag is LayoutDownloader.Entry ? LayoutDownloader.NeedsNewerVersion : null,
             };
             message = new Label
             {
@@ -77,12 +79,101 @@ namespace GSTHD
 
         private string SelectedPath => tree.SelectedNode?.Tag as string;
 
-        /// <summary>A node per folder (collapsed), a node per layout (its path as Tag), as in Menu → Load Layout.</summary>
-        private void AddLayouts(IEnumerable<string> paths)
+        private Color Dimmed => MenuTheme.Blend(foreground, field, 0.5f);
+
+        /// <summary>
+        /// A note at the right of some rows, drawn after Windows paints the tree (owner drawing would leave Windows'
+        /// own text and selection to redo), only where it repainted: drawn twice, antialiased text thickens.
+        /// </summary>
+        private class NoteTreeView : TreeView
         {
-            foreach (string path in paths)
+            public Func<TreeNode, string> Note = node => null;
+            public Color NoteColor;
+
+            private static int NoteMargin => Dpi.Px(8);   // from the right edge
+            private static int NoteGap => Dpi.Px(12);     // between the node's text and its note
+
+            /// <summary>The text of a node with a note, cut with an ellipsis so that the note fits (full text in Name).</summary>
+            public void FitNotes()
             {
-                string[] parts = LayoutDownloader.DisplayName(path).Split('/');
+                if (!IsHandleCreated) return;
+                for (var node = Nodes.Count > 0 ? Nodes[0] : null; node != null; node = node.NextVisibleNode)
+                {
+                    string note = Note(node);
+                    if (note == null) continue;
+                    if (node.Name.Length == 0) node.Name = node.Text;
+                    int available = ClientSize.Width - NoteMargin - Measure(note) - NoteGap - node.Bounds.Left;
+                    string text = node.Name;
+                    for (int n = text.Length; n > 0 && Measure(text) > available; n--)
+                        text = node.Name.Substring(0, n - 1).TrimEnd() + "…";
+                    if (node.Text != text) node.Text = text;
+                }
+            }
+
+            private int Measure(string text) =>
+                TextRenderer.MeasureText(text, Font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+
+            protected override void OnAfterExpand(TreeViewEventArgs e)
+            {
+                base.OnAfterExpand(e);
+                FitNotes();
+            }
+
+            protected override void OnClientSizeChanged(EventArgs e)
+            {
+                base.OnClientSizeChanged(e);
+                FitNotes();
+            }
+
+            private const int WM_PAINT = 0x000F;
+
+            [DllImport("user32.dll")] private static extern int GetUpdateRgn(IntPtr hWnd, IntPtr hRgn, bool erase);
+            [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+            [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg != WM_PAINT || m.WParam != IntPtr.Zero)
+                {
+                    base.WndProc(ref m);
+                    return;
+                }
+                IntPtr updated = CreateRectRgn(0, 0, 0, 0);
+                try
+                {
+                    GetUpdateRgn(Handle, updated, false);
+                    base.WndProc(ref m);
+                    using (var clip = Region.FromHrgn(updated))
+                    using (var g = CreateGraphics())
+                    {
+                        g.Clip = clip;
+                        for (var node = TopNode; node != null && node.Bounds.Top < ClientSize.Height; node = node.NextVisibleNode)
+                        {
+                            string note = Note(node);
+                            if (note == null) continue;
+                            var bounds = node.Bounds;
+                            var row = Rectangle.FromLTRB(bounds.Right, bounds.Top, ClientSize.Width - NoteMargin, bounds.Bottom);
+                            TextRenderer.DrawText(g, note, Font, row, NoteColor,
+                                TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
+                        }
+                    }
+                }
+                finally
+                {
+                    DeleteObject(updated);
+                }
+            }
+        }
+
+        /// <summary>
+        /// A node per folder (collapsed), a node per layout (its path as Tag), as in Menu → Load Layout. A layout for a
+        /// newer version of GSTHD is greyed out, with the reason on its right, and its Tag is not a path: never downloaded.
+        /// </summary>
+        private void AddLayouts(IEnumerable<LayoutDownloader.Entry> entries)
+        {
+            foreach (var entry in entries)
+            {
+                string[] parts = LayoutDownloader.DisplayName(entry.Path).Split('/');
                 var nodes = tree.Nodes;
                 for (int i = 0; i < parts.Length - 1; i++)
                 {
@@ -90,7 +181,9 @@ namespace GSTHD
                         string.Equals(n.Text, parts[i], StringComparison.OrdinalIgnoreCase)) ?? nodes.Add(parts[i]);
                     nodes = folder.Nodes;
                 }
-                nodes.Add(new TreeNode(parts[parts.Length - 1]) { Tag = path });
+                var node = new TreeNode(parts[parts.Length - 1]) { Tag = entry.TooNew ? (object)entry : entry.Path };
+                if (entry.TooNew) node.ForeColor = Dimmed;
+                nodes.Add(node);
             }
             tree.Sort();
         }
@@ -109,16 +202,17 @@ namespace GSTHD
         {
             try
             {
-                var paths = await LayoutDownloader.ListAsync();
+                var entries = await LayoutDownloader.ListAsync();
                 if (IsDisposed) return;
-                AddLayouts(paths);
-                if (paths.Count == 0)
+                AddLayouts(entries);
+                if (entries.Count == 0)
                 {
                     message.Text = "No layouts available.";
                     return;
                 }
                 message.Hide();
                 tree.Show();
+                tree.FitNotes();
                 tree.Focus();
             }
             catch (DownloadException ex)

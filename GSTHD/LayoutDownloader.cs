@@ -25,7 +25,10 @@ namespace GSTHD
     {
         internal static ILayoutRepository Repository = new WebLayoutRepository(WebLayoutRepository.MainBranch);
 
+        // Format of index.json; a layout that needs a newer GSTHD says so in its own entry ("version"), not here
         private const int IndexVersion = 3;
+        // Layouts this version reads (3: groups and templates)
+        private const int LayoutVersion = 3;
         private const string Caption = "Download Layout";
         private const string LayoutsPrefix = "Layouts/";
         private const string TemplatesPrefix = "Templates/";
@@ -42,8 +45,17 @@ namespace GSTHD
             this.form = form;
         }
 
-        /// <summary>The layouts' paths ("Layouts/Tensai/S10.json"), in the order of Windows Explorer.</summary>
-        public static async Task<List<string>> ListAsync()
+        public const string NeedsNewerVersion = "needs a newer GSTHD";
+
+        /// <summary>A layout of the list: its path ("Layouts/Tensai/S10.json"), and whether this version can use it.</summary>
+        public class Entry
+        {
+            public string Path;
+            public bool TooNew;
+        }
+
+        /// <summary>The layouts, in the order of Windows Explorer; those for a newer version of GSTHD are marked.</summary>
+        public static async Task<List<Entry>> ListAsync()
         {
             byte[] bytes;
             try
@@ -63,13 +75,18 @@ namespace GSTHD
                 if ((int?)index["version"] > IndexVersion)
                     throw new DownloadException(NewerIndex);
 
-                var paths = ((index["layouts"] as JArray) ?? new JArray())
-                    .Select(layout => (layout as JObject)?["path"]?.Type == JTokenType.String ? (string)layout["path"] : null)
-                    .Where(IsLayoutPath)
-                    .Distinct(StringComparer.OrdinalIgnoreCase)
+                var entries = ((index["layouts"] as JArray) ?? new JArray()).OfType<JObject>()
+                    .Select(layout => new Entry
+                    {
+                        Path = layout["path"]?.Type == JTokenType.String ? (string)layout["path"] : null,
+                        TooNew = (int?)layout["version"] > LayoutVersion,
+                    })
+                    .Where(entry => IsLayoutPath(entry.Path))
+                    .GroupBy(entry => entry.Path, StringComparer.OrdinalIgnoreCase)
+                    .Select(same => same.First())
                     .ToList();
-                paths.Sort(AppMenu.CompareNames);
-                return paths;
+                entries.Sort((a, b) => AppMenu.CompareNames(a.Path, b.Path));
+                return entries;
             }
             catch (Exception ex) when (ex is JsonException || ex is ArgumentException || ex is InvalidCastException || ex is FormatException)
             {
