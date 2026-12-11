@@ -38,7 +38,8 @@ namespace GSTHD
 
         /// <param name="userScale">settings.json's Scale, in %.</param>
         /// <param name="shownPath">In messages, instead of filePath (a temporary copy).</param>
-        public Layout(string filePath, int userScale, string shownPath = null)
+        /// <param name="readTemplate">A template's text (null if none): by default, the file in the GSTHD folder.</param>
+        public Layout(string filePath, int userScale, string shownPath = null, Func<string, string> readTemplate = null)
         {
             UserScale = ClampScale(userScale) / 100.0;
             DoubleBuffered = true;
@@ -52,10 +53,12 @@ namespace GSTHD
             {
                 throw new InvalidLayoutFileException(FilePath, ex.LineNumber > 0 ? $"Not valid JSON (line {ex.LineNumber})" : "Not valid JSON", ex);
             }
-            Json = LayoutGroups.Resolve(Json, FilePath, groupPaths);
+            Json = LayoutGroups.Resolve(Json, FilePath, groupPaths, readTemplate ?? ReadTemplateFile);
             LoadSettings();
             SetSizeFromSettings();
         }
+
+        internal static string ReadTemplateFile(string path) => File.Exists(path) ? File.ReadAllText(path) : null;
 
         protected override CreateParams CreateParams
         {

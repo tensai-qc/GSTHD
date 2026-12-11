@@ -40,7 +40,6 @@ namespace GSTHD
             titleBar = new CustomTitleBar(this);
             edgeResize = new EdgeResize(this, WindowSizeAt, SetScale, () => LocalSettings?.ResizeByEdges ?? false);
 
-            // "Gossip Stones Tracker HD v0.9" -> "GSTHD v0.9"
             int version = Text.LastIndexOf(" v", StringComparison.Ordinal);
             titleBar.ShortTitle = "GSTHD" + (version >= 0 ? Text.Substring(version) : "");
             titleBar.MenuClicked += (s, e) =>
@@ -400,7 +399,7 @@ namespace GSTHD
         }
 
         /// <summary>Missing images are collected for ShowLoadWarnings; fatal errors throw.</summary>
-        private Layout PreloadLayout(string layoutPath, string shownPath = null)
+        private Layout PreloadLayout(string layoutPath, string shownPath = null, Func<string, string> readTemplate = null)
         {
             LoadWarnings.Begin();
             Layout layout = null;
@@ -408,7 +407,7 @@ namespace GSTHD
             {
                 var path = FixLayoutPath(layoutPath);
 
-                layout = new Layout(path, LocalSettings.Scale, shownPath);
+                layout = new Layout(path, LocalSettings.Scale, shownPath, readTemplate);
                 LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
                 layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
                 return layout;
@@ -431,13 +430,14 @@ namespace GSTHD
 
         /// <summary>Loaded from a temporary copy, then dropped: the problem, or null if valid.</summary>
         /// <param name="shownPath">In messages.</param>
-        internal GSTHDException CheckLayout(byte[] layout, string shownPath)
+        /// <param name="readTemplate">Templates not written yet (downloaded), the files of the GSTHD folder otherwise.</param>
+        internal GSTHDException CheckLayout(byte[] layout, string shownPath, Func<string, string> readTemplate = null)
         {
             string temp = Path.Combine(Path.GetTempPath(), "GSTHD-" + Guid.NewGuid().ToString("N") + ".json");
             try
             {
                 File.WriteAllBytes(temp, layout);
-                PreloadLayout(temp, shownPath).Dispose();
+                PreloadLayout(temp, shownPath, readTemplate).Dispose();
                 LoadWarnings.Discard();
                 RestoreLayoutSettings();
                 return null;

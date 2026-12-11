@@ -150,5 +150,104 @@ namespace GSTHD.Tests
             var layout = Layout(new JObject { ["Groups"] = new JObject { ["Name"] = "Rewards" } });
             Check(layout, null, "Groups: invalid format");
         }
+
+        // ---- Templates ----
+
+        private const string TemplatesFolder = "Templates/__test_groups";
+
+        static string Template(string name) => TemplatesFolder + "/" + name + ".json";
+
+        /// <summary>Writes the templates (name → contents) for the time of the check.</summary>
+        static void CheckWithTemplates(Dictionary<string, string> templates, JObject layout, IEnumerable<Point> expectedItems, params string[] expectedMessages)
+        {
+            string folder = Path.Combine(Root, TemplatesFolder.Replace('/', '\\'));
+            Directory.CreateDirectory(folder);
+            try
+            {
+                foreach (var template in templates)
+                    File.WriteAllText(Path.Combine(folder, template.Key + ".json"), template.Value);
+                Check(layout, expectedItems, expectedMessages);
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        static JObject TemplateGroup(string name, string template, int x, int y) =>
+            new JObject { ["Name"] = name, ["Template"] = Template(template), ["X"] = x, ["Y"] = y };
+
+        static string Rewards => new JObject
+        {
+            ["Items"] = new JArray(Item("A", 0, 0), Item("B", 40, 0)),
+            ["Groups"] = new JArray(new JObject { ["Name"] = "Stones", ["X"] = 0, ["Y"] = 100, ["Items"] = new JArray(Item("C", 0, 0)) }),
+        }.ToString();
+
+        [Test]
+        public void TemplatePlacedLikeAGroup()
+        {
+            var layout = Layout(new JObject
+            {
+                ["Groups"] = new JArray(TemplateGroup("Rewards", "rewards", 100, 50), TemplateGroup("Again", "rewards", 300, 0)),
+            });
+            CheckWithTemplates(new Dictionary<string, string> { ["rewards"] = Rewards }, layout, new[]
+            {
+                new Point(100, 50), new Point(140, 50), new Point(100, 150),
+                new Point(300, 0), new Point(340, 0), new Point(300, 100),
+            });
+        }
+
+        [Test]
+        public void GroupChangesItsTemplate()
+        {
+            var group = TemplateGroup("Rewards", "rewards", 100, 50);
+            // B moved, D added, the Stones group moved
+            group["Items"] = new JArray(new JObject { ["Name"] = "B", ["X"] = 60 }, Item("D", 0, 40));
+            group["Groups"] = new JArray(new JObject { ["Name"] = "Stones", ["Y"] = 120 });
+            CheckWithTemplates(new Dictionary<string, string> { ["rewards"] = Rewards }, Layout(new JObject { ["Groups"] = new JArray(group) }), new[]
+            {
+                new Point(100, 50), new Point(160, 50), new Point(100, 90), new Point(100, 170),
+            });
+        }
+
+        [Test]
+        public void TemplateSettingsUnderTheLayouts()
+        {
+            // The template hides its items by default; the layout shows them, the other template's stay hidden
+            var hidden = new JObject
+            {
+                ["AppSize"] = new JObject { ["DefaultItems"] = new JObject { ["Visible"] = false, ["Size"] = "32, 32" } },
+                ["Items"] = new JArray(new JObject { ["Name"] = "A", ["X"] = 0, ["Y"] = 0, ["ImageCollection"] = new JArray(AnyImage) }),
+            }.ToString();
+            var layout = Layout(new JObject { ["Groups"] = new JArray(TemplateGroup("Hidden", "hidden", 10, 10)) });
+            CheckWithTemplates(new Dictionary<string, string> { ["hidden"] = hidden }, layout, new Point[0]);
+
+            layout["AppSize"]["DefaultItems"] = new JObject { ["Visible"] = true };
+            CheckWithTemplates(new Dictionary<string, string> { ["hidden"] = hidden }, layout, new[] { new Point(10, 10) });
+        }
+
+        [Test]
+        public void TemplateNotFound()
+        {
+            var layout = Layout(new JObject { ["Groups"] = new JArray(TemplateGroup("Rewards", "missing", 0, 0)) });
+            CheckWithTemplates(new Dictionary<string, string>(), layout, null, $"Rewards: template not found ({Template("missing")})");
+        }
+
+        [Test]
+        public void TemplateNotValidJson()
+        {
+            var layout = Layout(new JObject { ["Groups"] = new JArray(TemplateGroup("Rewards", "broken", 0, 0)) });
+            CheckWithTemplates(new Dictionary<string, string> { ["broken"] = "{\n\"Items\": [ oops" }, layout, null,
+                $"Rewards: the template {Template("broken")} is not valid JSON (line 2)");
+        }
+
+        [Test]
+        public void TemplateUsingItself()
+        {
+            var loop = new JObject { ["Groups"] = new JArray(new JObject { ["Name"] = "Again", ["Template"] = Template("loop") }) }.ToString();
+            var layout = Layout(new JObject { ["Groups"] = new JArray(TemplateGroup("Rewards", "loop", 0, 0)) });
+            CheckWithTemplates(new Dictionary<string, string> { ["loop"] = loop }, layout, null,
+                $"Rewards › Again: the template {Template("loop")} uses itself");
+        }
     }
 }

@@ -25,9 +25,10 @@ namespace GSTHD
     {
         internal static ILayoutRepository Repository = new WebLayoutRepository(WebLayoutRepository.MainBranch);
 
-        private const int IndexVersion = 2;
+        private const int IndexVersion = 3;
         private const string Caption = "Download Layout";
         private const string LayoutsPrefix = "Layouts/";
+        private const string TemplatesPrefix = "Templates/";
 
         private const string Unreachable = "Could not get the list of layouts. Check your connection.";
         private const string NoIndex = "The list of layouts was not found.";
@@ -83,15 +84,16 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// The layout is checked before anything is written. A file that exists with other contents is replaced only
-        /// if the user agrees: No for the layout cancels, No for its sometimes hints keeps the user's list. False if not
-        /// loaded.
+        /// The layout is checked before anything is written, with the templates it uses. A file that exists with other
+        /// contents is replaced only if the user agrees: No for the layout or a template cancels, No for its sometimes
+        /// hints keeps the user's list. False if not loaded.
         /// </summary>
         public async Task<bool> DownloadAsync(string path, IWin32Window owner)
         {
             string name = DisplayName(path);
             byte[] layout, hints = null;
             string hintsFile = null;
+            var templates = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
             try
             {
                 layout = await Repository.GetAsync(path);
@@ -103,14 +105,28 @@ namespace GSTHD
                 hintsFile = SometimesFile(layout);
                 if (hintsFile != null)
                     hints = await Repository.GetAsync(hintsFile);
+
+                // Those a template uses too; one missing from the repository is reported by CheckLayout if needed
+                var pending = new Queue<string>(TemplateFiles(layout));
+                while (pending.Count > 0)
+                {
+                    string template = pending.Dequeue();
+                    if (templates.ContainsKey(template)) continue;
+                    byte[] bytes = await Repository.GetAsync(template);
+                    templates[template] = bytes;
+                    if (bytes != null)
+                        foreach (string used in TemplateFiles(bytes)) pending.Enqueue(used);
+                }
             }
             catch (Exception ex) when (IsConnectionProblem(ex))
             {
                 Show(owner, $"Could not download {name}. Check your connection.");
                 return false;
             }
+            var downloaded = templates.Where(t => t.Value != null).ToList();
 
-            var problem = form.CheckLayout(layout, path);
+            var problem = form.CheckLayout(layout, path, file =>
+                templates.TryGetValue(file, out byte[] bytes) && bytes != null ? Text(bytes) : Layout.ReadTemplateFile(file));
             if (problem != null)
             {
                 form.ShowErrorMessage(problem);
@@ -122,6 +138,14 @@ namespace GSTHD
                 !Dialogs.Ask(owner, $"{Path.GetFileName(path)} already exists in {Folder(path)}. Replace it?", Caption))
                 return false;
 
+            var localTemplates = downloaded.ToDictionary(t => t.Key, t => Compare(t.Key, t.Value));
+            foreach (var template in downloaded)
+            {
+                if (localTemplates[template.Key] == LocalFile.Different &&
+                    !Dialogs.Ask(owner, $"Your template {template.Key} is different from the downloaded one. Replace it?", Caption))
+                    return false;
+            }
+
             var localHints = hints == null ? LocalFile.Same : Compare(hintsFile, hints);
             bool writeHints = localHints == LocalFile.Missing || (localHints == LocalFile.Different &&
                 Dialogs.Ask(owner, $"Your sometimes hints list {hintsFile} is different from the downloaded one. Replace it?", Caption));
@@ -129,6 +153,8 @@ namespace GSTHD
             try
             {
                 if (local != LocalFile.Same) Write(path, layout);
+                foreach (var template in downloaded)
+                    if (localTemplates[template.Key] != LocalFile.Same) Write(template.Key, template.Value);
                 if (writeHints) Write(hintsFile, hints);
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
@@ -194,6 +220,28 @@ namespace GSTHD
             string path = (string)sometimes;
             bool allowed = path == "sometimes_hints" || path.StartsWith("Hints/", StringComparison.Ordinal);
             return allowed && IsInside(path) ? path + ".json" : null;
+        }
+
+        // Every "Template" of the file (groups at any depth, a template's own base), only in Templates
+        private static IEnumerable<string> TemplateFiles(byte[] file)
+        {
+            JContainer json;
+            try
+            {
+                json = JToken.Parse(Text(file)) as JContainer;
+            }
+            catch (JsonException)
+            {
+                return Enumerable.Empty<string>();   // invalid: reported by CheckLayout
+            }
+            if (json == null) return Enumerable.Empty<string>();
+            return json.DescendantsAndSelf().OfType<JProperty>()
+                .Where(p => p.Name == LayoutGroups.TemplateKey && p.Value.Type == JTokenType.String)
+                .Select(p => ((string)p.Value).Trim())
+                .Where(p => IsInside(p) && p.StartsWith(TemplatesPrefix, StringComparison.Ordinal) &&
+                    p.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         private enum LocalFile { Missing, Same, Different }

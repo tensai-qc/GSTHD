@@ -45,6 +45,22 @@ namespace GSTHD.Tests
 
         static string HintsText(string hint) => new JObject { ["Hints"] = new JArray(hint) }.ToString();
 
+        private const string TemplatesFolder = "Templates/__test_download";
+        private const string OuterTemplate = TemplatesFolder + "/outer.json";
+        private const string InnerTemplate = TemplatesFolder + "/inner.json";
+
+        // Its width comes from a template used by a template
+        static string LayoutWithTemplates() => new JObject
+        {
+            ["AppSize"] = new JObject { ["Height"] = 200 },
+            ["Groups"] = new JArray(new JObject { ["Name"] = "Outer", ["Template"] = OuterTemplate }),
+        }.ToString();
+
+        static string OuterTemplateText() =>
+            new JObject { ["Groups"] = new JArray(new JObject { ["Name"] = "Inner", ["Template"] = InnerTemplate }) }.ToString();
+
+        static string InnerTemplateText(int width) => new JObject { ["AppSize"] = new JObject { ["Width"] = width } }.ToString();
+
         static void WriteRepo(string path, string text)
         {
             string file = Path.Combine(RepoFolder, path.Replace('/', '\\'));
@@ -86,6 +102,7 @@ namespace GSTHD.Tests
                 File.Delete(Path.Combine(Root, StartLayout));
                 if (Directory.Exists(RepoFolder)) Directory.Delete(RepoFolder, true);
                 if (Directory.Exists(Local("Layouts/__test_download"))) Directory.Delete(Local("Layouts/__test_download"), true);
+                if (Directory.Exists(Local(TemplatesFolder))) Directory.Delete(Local(TemplatesFolder), true);
                 File.Delete(Local(HintsName + ".json"));
             }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
@@ -130,7 +147,7 @@ namespace GSTHD.Tests
             });
         }
 
-        [TestCase(false, "{ \"version\": 3, \"layouts\": [] }", "This list of layouts needs a newer version of GSTHD.")]
+        [TestCase(false, "{ \"version\": 4, \"layouts\": [] }", "This list of layouts needs a newer version of GSTHD.")]
         [TestCase(true, null, "Could not get the list of layouts. Check your connection.")]
         [TestCase(false, null, "The list of layouts was not found.")]
         [TestCase(false, "oops", "The list of layouts is invalid.")]
@@ -165,6 +182,43 @@ namespace GSTHD.Tests
                 CheckFile(LayoutPath, LayoutText(320), "Layout", problems);
                 CheckFile(HintsName + ".json", HintsText("A"), "Sometimes hints", problems);
                 if (session.Questions.Count > 0) problems.Add("No question expected, got: " + string.Join(" | ", session.Questions));
+            });
+        }
+
+        [Test]
+        public void TemplatesDownloadedWithTheLayout()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, LayoutWithTemplates());
+                WriteRepo(OuterTemplate, OuterTemplateText());
+                WriteRepo(InnerTemplate, InnerTemplateText(330));
+                bool loaded = Download(session);
+                CheckLoaded(session, loaded, problems, 330);
+                CheckFile(OuterTemplate, OuterTemplateText(), "Template", problems);
+                CheckFile(InnerTemplate, InnerTemplateText(330), "Template used by a template", problems);
+                if (session.Questions.Count > 0) problems.Add("No question expected, got: " + string.Join(" | ", session.Questions));
+            });
+        }
+
+        [Test]
+        public void DifferentTemplateKept()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                WriteRepo(LayoutPath, LayoutWithTemplates());
+                WriteRepo(OuterTemplate, OuterTemplateText());
+                WriteRepo(InnerTemplate, InnerTemplateText(330));
+                WriteLocal(InnerTemplate, InnerTemplateText(340));
+                bool loaded = Download(session);
+                if (loaded || session.Layout.Settings.Width != 300)
+                    problems.Add("Answered No to replacing a template: the previous layout should stay.");
+                string question = $"Your template {InnerTemplate} is different from the downloaded one. Replace it?";
+                if (session.Questions.Count != 1 || !session.Questions[0].Contains(question))
+                    problems.Add($"Expected the question \"{question}\", got: " + string.Join(" | ", session.Questions));
+                CheckFile(InnerTemplate, InnerTemplateText(340), "Answered No", problems);
+                if (File.Exists(Local(LayoutPath)))
+                    problems.Add("Answered No: the layout should not be written.");
             });
         }
 
