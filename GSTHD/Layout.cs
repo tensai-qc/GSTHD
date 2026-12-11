@@ -26,6 +26,9 @@ namespace GSTHD
         public List<IUpdatableFromSettings> ListUpdatables;
         public string FilePath;
         public JObject Json;
+        // The group of each grouped element, for messages
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<JToken, string> groupPaths =
+            new System.Runtime.CompilerServices.ConditionalWeakTable<JToken, string>();
         public LayoutSettings Settings;
         private GoMode goModeControl;
         public double UserScale { get; }
@@ -49,6 +52,7 @@ namespace GSTHD
             {
                 throw new InvalidLayoutFileException(FilePath, ex.LineNumber > 0 ? $"Not valid JSON (line {ex.LineNumber})" : "Not valid JSON", ex);
             }
+            Json = LayoutGroups.Resolve(Json, FilePath, groupPaths);
             LoadSettings();
             SetSizeFromSettings();
         }
@@ -330,6 +334,8 @@ namespace GSTHD
             foreach (var element in elements)
             {
                 string name = (element as JObject)?["Name"]?.Type == JTokenType.String ? (string)element["Name"] : category.Key;
+                if (groupPaths.TryGetValue(element, out string group))
+                    name = group + LayoutGroups.PathSeparator + name;
                 JToken merged = element;
                 T obj;
                 try
