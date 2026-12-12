@@ -219,6 +219,45 @@ namespace GSTHD.Tests
         }
 
         [Test]
+        public void MissingFontsReported()
+        {
+            WithSession(false, (session, repository, problems) =>
+            {
+                // One missing font in the layout, one in its template, one installed (not listed)
+                WriteRepo(LayoutPath, new JObject
+                {
+                    ["AppSize"] = new JObject
+                    {
+                        ["Height"] = 200,
+                        ["DefaultLabels"] = new JObject { ["FontName"] = "GSTHD Test Font A" },
+                        ["DefaultItems"] = new JObject { ["FontName"] = "Arial" },
+                    },
+                    ["Groups"] = new JArray(new JObject { ["Name"] = "Inner", ["Template"] = InnerTemplate }),
+                }.ToString());
+                WriteRepo(InnerTemplate, new JObject
+                {
+                    ["AppSize"] = new JObject
+                    {
+                        ["Width"] = 330,
+                        ["DefaultPanelWoth"] = new JObject { ["LabelFontName"] = "GSTHD Test Font B" },
+                    },
+                }.ToString());
+                bool loaded = Download(session);
+                CheckLoaded(session, loaded, problems, 330);
+                CheckMissingFonts(session.Messages, problems, "GSTHD Test Font A", "GSTHD Test Font B");
+            });
+        }
+
+        /// <summary>One warning listing exactly these fonts.</summary>
+        internal static void CheckMissingFonts(List<string> messages, List<string> problems, params string[] fonts)
+        {
+            string expected = "GSTHD: missing fonts: Fonts not installed:" + string.Concat(fonts.Select(f => $"\r\n  •  {f}")) +
+                "\r\n\r\nDefault font will be used. Texts may be cut.";
+            if (messages.Count != 1 || messages[0] != expected)
+                problems.Add($"Expected one warning \"{expected}\", got: " + string.Join(" | ", messages));
+        }
+
+        [Test]
         public void DifferentTemplateKept()
         {
             WithSession(false, (session, repository, problems) =>
