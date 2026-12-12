@@ -1,9 +1,11 @@
-# Gossip Stones Tracker HD v0.9
+# Gossip Stones Tracker HD v0.10
 Fork of Drekorig (`Drekorig#2506`)'s [Gossip Stones Tracker](https://github.com/Draeko/ootr_gst/tree/ladder_version) for the [Ocarina of Time Randomizer](https://ootrandomizer.com)
 
 Originally made by Hapax (`Hapax#1729`). **Work in progress.**
 
 ## [>>> Get the latest release <<<](https://github.com/tensai-qc/GSTHD/releases/latest)
+
+**Install:** run `GSTHD-Setup-x.y.z.exe` (no admin rights needed), or unzip `GSTHD-x.y.z.zip` anywhere. Updating with the installer keeps your settings, and asks before replacing a layout you changed.
 
 ## What's new in this fork
 
@@ -16,8 +18,9 @@ Built on Hapax and Drekorig's tracker; your layouts keep working.
 - Settings, Load Layout and Reload (Ctrl+R) are now under the **···** button in the title bar
 
 ### Layouts
-- **Download…** picks layouts from an online library
+- **Download…** picks layouts from an online library; a layout that needs a newer GSTHD is shown greyed out
 - **Import…** adds a layout file from anywhere on your PC
+- Download and Import warn when a layout uses fonts you don't have
 - Load Layout lists the layouts of your GSTHD folder, with subfolders
 
 ### Tracking
@@ -40,4 +43,6 @@ Built on Hapax and Drekorig's tracker; your layouts keep working.
 - Font sizes in px or decimal points (13.5pt)
 - Rounded corners for text boxes and sometimes hints (`BorderRadius`)
 - Images sorted into folders (Songs, Hints, Medallions...): layouts using the old names still work
+- Groups (`Groups`): elements placed relative to their group, moved together
+- Templates (`Template`): a group shared by several layouts, each changing only what differs
 - Want your layout in the Download list? Send a pull request to [GSTHD-Layouts](https://github.com/tensai-qc/GSTHD-Layouts)
