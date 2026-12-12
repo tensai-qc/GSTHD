@@ -1,0 +1,70 @@
+{
+  "ActiveLayout": "Layouts/Tensai/S10.json",
+  "Scale": 100,
+  "ResizeByEdges": true,
+  "InvertScrollWheel": false,
+  "DragButton": "Left",
+  "AutocheckDragButton": "Right",
+  "MinDragThreshold": 6,
+  "MoveLocationToSong": false,
+  "SongMarkerBehaviour": "Full",
+  "DefaultSongMarkerImages": [
+    "Songs/no-song_16x16.png",
+    "Songs/check-song_16x16.png"
+  ],
+  "DefaultGossipStoneImages": [
+    "gossip-stone-bw_32x32.png",
+    "sold-out_32x32.png",
+    "key_32x32.png",
+    "bk_32x32.png"
+  ],
+  "DefaultPathGoalImages": [
+    "bosses/unknown_32x32.png",
+    "bosses/gohma_32x32.png",
+    "bosses/dodongo_32x32.png",
+    "bosses/barinade_32x32.png",
+    "bosses/pg_32x32.png",
+    "bosses/volvagia_32x32.png",
+    "bosses/morpha_32x32.png",
+    "bosses/bongo_32x32.png",
+    "bosses/twinrova_32x32.png",
+    "Bosses/triforce-v2_32x32.png"
+  ],
+  "DefaultPathGoalCount": 0,
+  "DefaultWothGossipStoneCount": 5,
+  "DefaultWothColors": [
+    "White",
+    "Yellow",
+    "DarkOrange",
+    "Red",
+    "Black"
+  ],
+  "DefaultBarrenColors": [
+    "White",
+    "Gold"
+  ],
+  "DefaultWothColorIndex": 0,
+  "EnableDuplicateWoth": true,
+  "EnableLastWoth": false,
+  "EnableBarrenColors": true,
+  "LastWothColor": 38,
+  "DefaultDungeonNames": {
+    "TextCollection": [
+      "????",
+      "FREE",
+      "DEKU",
+      "DC",
+      "JABU",
+      "FOREST",
+      "FIRE",
+      "WATER",
+      "SHADOW",
+      "SPIRIT"
+    ],
+    "DefaultValue": 0,
+    "Wraparound": true,
+    "FontSize": 8,
+    "FontName": "Consolas",
+    "FontStyle": 1
+  }
+}

@@ -15,7 +15,7 @@
 	"Hyrule Field": "hf",
 	"Hyrule Castle" : "hc",
 	"Market" : "mk",
-	"Lon Lon Ranch" : "ll",
+	"Lon Lon Ranch" : "llr",
 	"Temple of Time": "tot",
 	"Kakariko" : "kak",
 	"Bottom of the Well" : "bot",
@@ -28,9 +28,10 @@
 	"Fire Temple" : "ft",
 	"Zora's River" : "zr",
 	"Zora's Domain" : "zd",
-	"Zora's Fountain" : "zf",            
+	"Zora's Fountain" : "zf",
 	"Ice Cavern" : "ic",
 	"Lake Hylia" : "lh",
 	"Jabu Jabu's Belly" : "jj",
-	"Water Temple" : "wt"		
+	"Water Temple" : "wt",
+	"Thieve's Hideout": "th"
 }
