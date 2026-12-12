@@ -63,7 +63,7 @@
       for the .NET SDK only, in CustomAfterMicrosoftCommonTargets.
     -->
     <Exec Command="for /f &quot;delims==&quot; %25%25v in ('set MSBuild 2^&gt;nul') do set &quot;%25%25v=&quot;
-&quot;$(VsMSBuild)&quot; &quot;$(GsthdProject)&quot; -nologo -v:minimal -p:Configuration=Debug -p:CustomAfterMicrosoftCommonTargets= -p:OutDir=&quot;$(GsthdOutput)\\&quot; -p:IntermediateOutputPath=&quot;$(GsthdIntermediate)\\&quot;" />
+&quot;$(VsMSBuild)&quot; &quot;$(GsthdProject)&quot; -nologo -v:minimal -restore -p:Configuration=Debug -p:CustomAfterMicrosoftCommonTargets= -p:OutDir=&quot;$(GsthdOutput)\\&quot; -p:IntermediateOutputPath=&quot;$(GsthdIntermediate)\\&quot;" />
   </Target>
 
 </Project>
