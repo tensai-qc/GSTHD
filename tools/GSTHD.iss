@@ -34,7 +34,6 @@ Name: desktopicon; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm
 [Files]
 Source: "{#SourceDir}\GSTHD.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\Newtonsoft.Json.dll"; DestDir: "{app}"; Flags: ignoreversion
-Source: "{#SourceDir}\Newtonsoft.Json.xml"; DestDir: "{app}"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#SourceDir}\LICENSE.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\oot_places.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#SourceDir}\settings.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
@@ -46,6 +45,10 @@ Source: "{#SourceDir}\Templates\*"; DestDir: "{app}\Templates"; Flags: ignorever
 Source: "{#SourceDir}\Hints\*"; DestDir: "{app}\Hints"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Check: ShouldReplace
 Source: "{#DataDir}\published.txt"; Flags: dontcopy
 Source: "{#DataDir}\known.txt"; Flags: dontcopy
+
+[InstallDelete]
+; Library documentation, delivered by earlier versions
+Type: files; Name: "{app}\Newtonsoft.Json.xml"
 
 [Icons]
 Name: "{autoprograms}\GSTHD"; Filename: "{app}\GSTHD.exe"
