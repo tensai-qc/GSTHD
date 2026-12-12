@@ -15,6 +15,7 @@ namespace GSTHD
         private const int MaxListedImages = 15;
 
         private static readonly SortedSet<string> missingImages = new SortedSet<string>(System.StringComparer.OrdinalIgnoreCase);
+        private static readonly SortedSet<string> missingFonts = new SortedSet<string>(System.StringComparer.OrdinalIgnoreCase);
         private static bool collecting;
 
         public static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".gif", ".bmp" };
@@ -22,6 +23,7 @@ namespace GSTHD
         public static void Begin()
         {
             missingImages.Clear();
+            missingFonts.Clear();
             collecting = true;
         }
 
@@ -30,6 +32,7 @@ namespace GSTHD
         {
             collecting = false;
             missingImages.Clear();
+            missingFonts.Clear();
         }
 
         public static void MissingImage(string fileName)
@@ -49,24 +52,69 @@ namespace GSTHD
             }
         }
 
+        /// <summary>
+        /// Every font a layout names (FontName, LabelFontName...) that Windows does not have: its texts are drawn in
+        /// the default font, often wider. Only for a layout from someone else (Download, Import), shown once.
+        /// </summary>
+        public static void CheckFonts(Newtonsoft.Json.Linq.JToken json)
+        {
+            if (!(json is Newtonsoft.Json.Linq.JContainer container) || !collecting) return;
+            var names = container.Descendants().OfType<Newtonsoft.Json.Linq.JProperty>()
+                .Where(p => p.Name.EndsWith("FontName", System.StringComparison.OrdinalIgnoreCase) &&
+                    p.Value.Type == Newtonsoft.Json.Linq.JTokenType.String)
+                .Select(p => ((string)p.Value).Trim())
+                .Where(name => name.Length > 0)
+                .Distinct(System.StringComparer.OrdinalIgnoreCase);
+            foreach (string name in names)
+                if (!IsInstalled(name)) missingFonts.Add(name);
+        }
+
+        private static bool IsInstalled(string fontName)
+        {
+            try
+            {
+                using (new System.Drawing.FontFamily(fontName)) return true;
+            }
+            catch (System.ArgumentException)
+            {
+                return false;
+            }
+        }
+
         public static void End(IWin32Window owner)
         {
             collecting = false;
-            if (missingImages.Count == 0) return;
+            if (missingImages.Count == 0 && missingFonts.Count == 0) return;
 
             var sb = new StringBuilder();
-            sb.Append("Images not found:");
-            foreach (var name in missingImages.Take(MaxListedImages))
+            if (missingImages.Count > 0)
             {
-                sb.Append($"\r\n  •  {name}");
+                sb.Append("Images not found:");
+                foreach (var name in missingImages.Take(MaxListedImages))
+                {
+                    sb.Append($"\r\n  •  {name}");
+                }
+                if (missingImages.Count > MaxListedImages)
+                {
+                    sb.Append($"\r\n  …and {missingImages.Count - MaxListedImages} more");
+                }
             }
-            if (missingImages.Count > MaxListedImages)
+            if (missingFonts.Count > 0)
             {
-                sb.Append($"\r\n  …and {missingImages.Count - MaxListedImages} more");
+                if (sb.Length > 0) sb.Append("\r\n\r\n");
+                sb.Append("Fonts not installed:");
+                foreach (var name in missingFonts)
+                {
+                    sb.Append($"\r\n  •  {name}");
+                }
+                sb.Append("\r\n\r\nDefault font will be used. Texts may be cut.");
             }
 
+            string caption = missingFonts.Count == 0 ? "GSTHD: missing images"
+                : missingImages.Count == 0 ? "GSTHD: missing fonts" : "GSTHD: missing images and fonts";
             missingImages.Clear();
-            Dialogs.Show(owner, sb.ToString(), "GSTHD: missing images", MessageBoxIcon.Warning);
+            missingFonts.Clear();
+            Dialogs.Show(owner, sb.ToString(), caption, MessageBoxIcon.Warning);
         }
     }
 }

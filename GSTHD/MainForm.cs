@@ -207,9 +207,10 @@ namespace GSTHD
             titleBar.ApplyTheme(BackColor);
         }
 
-        public void LoadLayout(string layoutPath)
+        /// <param name="fromSomeoneElse">Downloaded or imported: fonts it names that are not installed are reported.</param>
+        public void LoadLayout(string layoutPath, bool fromSomeoneElse = false)
         {
-            LoadLayout(layoutPath, layoutPath, null);
+            LoadLayout(layoutPath, layoutPath, null, fromSomeoneElse);
         }
 
         /// <summary>
@@ -229,7 +230,7 @@ namespace GSTHD
 
             if (string.Equals(Path.GetFullPath(sourcePath), Path.GetFullPath(destination), StringComparison.OrdinalIgnoreCase))
             {
-                LoadLayout(destination);
+                LoadLayout(destination, true);
                 return;
             }
             if (File.Exists(destination) &&
@@ -240,17 +241,19 @@ namespace GSTHD
             {
                 Directory.CreateDirectory(AppMenu.LayoutsFolder);
                 File.Copy(sourcePath, destination, true);
-            });
+            }, true);
         }
 
         // readFrom: the file to load; activePath: saved as ActiveLayout. beforeShow: after the layout is checked, before
         // it replaces the current one (cancels the load if it fails).
-        private void LoadLayout(string readFrom, string activePath, Action beforeShow)
+        private void LoadLayout(string readFrom, string activePath, Action beforeShow, bool fromSomeoneElse)
         {
             Layout layout;
             try
             {
                 layout = PreloadLayout(readFrom);
+                // the layout resolved: its templates and their Default sections included
+                if (fromSomeoneElse) LoadWarnings.CheckFonts(layout.Json);
             }
             catch (GSTHDException ex)
             {

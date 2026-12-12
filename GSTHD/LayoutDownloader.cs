@@ -180,7 +180,7 @@ namespace GSTHD
                 return false;
             }
 
-            form.LoadLayout(path);
+            form.LoadLayout(path, true);
             return string.Equals(form.LocalSettings.ActiveLayout, path, StringComparison.Ordinal);
         }
 

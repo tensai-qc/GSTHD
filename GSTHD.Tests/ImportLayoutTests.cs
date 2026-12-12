@@ -123,6 +123,32 @@ namespace GSTHD.Tests
         }
 
         [Test]
+        public void MissingFontsReportedOnce()
+        {
+            string layout = new JObject
+            {
+                ["AppSize"] = new JObject
+                {
+                    ["Width"] = 320, ["Height"] = 200,
+                    ["DefaultLabels"] = new JObject { ["FontName"] = "GSTHD Test Font A" },
+                },
+            }.ToString();
+            Import(layout, null, false, (session, problems) =>
+            {
+                if (session.Layout == null || session.Layout.Settings.Width != 320)
+                    problems.Add("The imported layout should be shown anyway.");
+                DownloadLayoutTests.CheckMissingFonts(session.Messages, problems, "GSTHD Test Font A");
+
+                // Loaded again from the menu: already said
+                session.Messages.Clear();
+                session.Form.LoadLayout(Copied);
+                AppSession.Pump();
+                if (session.Messages.Count > 0)
+                    problems.Add("Load Layout of a layout already imported: no warning expected, got: " + string.Join(" | ", session.Messages));
+            });
+        }
+
+        [Test]
         public void InvalidLayoutNotCopied()
         {
             Import("{ oops", null, false, (session, problems) =>
