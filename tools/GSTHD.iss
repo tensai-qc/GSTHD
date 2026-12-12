@@ -45,6 +45,7 @@ Source: "{#SourceDir}\Templates\*"; DestDir: "{app}\Templates"; Flags: ignorever
 Source: "{#SourceDir}\Hints\*"; DestDir: "{app}\Hints"; Flags: ignoreversion recursesubdirs createallsubdirs skipifsourcedoesntexist; Check: ShouldReplace
 Source: "{#DataDir}\published.txt"; Flags: dontcopy
 Source: "{#DataDir}\known.txt"; Flags: dontcopy
+Source: "{#DataDir}\moved.txt"; Flags: dontcopy
 
 [InstallDelete]
 ; Library documentation, delivered by earlier versions
@@ -110,6 +111,31 @@ begin
       'Replace them with the new versions?', mbConfirmation, MB_YESNO, IDNO) = IDYES then
       Changed.Clear;
   end;
+end;
+
+// Images moved to another folder or name: their old copy, unless the user changed it (old layouts find the new
+// name through compatibility.json)
+procedure DeleteMovedImages;
+var
+  Lines: TArrayOfString;
+  I, Tab: Integer;
+  Path: String;
+begin
+  Lines := LoadLines('moved.txt');
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    Tab := Pos(#9, Lines[I]);
+    if Tab = 0 then Continue;
+    Path := ExpandConstant('{app}\Resources\') + Copy(Lines[I], 1, Tab - 1);
+    if FileExists(Path) and (Lowercase(GetSHA256OfFile(Path)) = Lowercase(Trim(Copy(Lines[I], Tab + 1, MaxInt)))) then
+      DeleteFile(Path);
+  end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssPostInstall then
+    DeleteMovedImages;
 end;
 
 function ShouldReplace: Boolean;

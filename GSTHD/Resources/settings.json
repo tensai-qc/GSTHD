@@ -15,8 +15,8 @@
   "DefaultGossipStoneImages": [
     "gossip-stone-bw_32x32.png",
     "sold-out_32x32.png",
-    "key_32x32.png",
-    "bk_32x32.png"
+    "Keys/key.png",
+    "Keys/bk.png"
   ],
   "DefaultPathGoalImages": [
     "bosses/unknown_32x32.png",
