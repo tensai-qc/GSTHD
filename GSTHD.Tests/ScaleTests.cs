@@ -120,6 +120,35 @@ namespace GSTHD.Tests
         static int SavedScale() =>
             (int)JObject.Parse(File.ReadAllText(Path.Combine(TestFolder.Root, "settings.json")))["Scale"];
 
+        // Moved to a screen at another scale than the system's, the window comes back a pixel wider (rounded by Windows)
+        [TestCase(0)]
+        [TestCase(1)]
+        public void MinimizeRestoreKeepsHeight(int widthChange)
+        {
+            string layout = WriteLayout(new JObject());
+            using (var session = new AppSession(layout, 1.25))
+            {
+                var form = session.Form;
+                form.Width += widthChange;
+                AppSession.Pump();
+                Size before = form.Size;
+
+                var sizes = new List<Size>();
+                for (int i = 0; i < 3; i++)
+                {
+                    SendMessage(form.Handle, 0x0112, (IntPtr)0xF020, IntPtr.Zero);   // WM_SYSCOMMAND, SC_MINIMIZE
+                    AppSession.Pump();
+                    SendMessage(form.Handle, 0x0112, (IntPtr)0xF120, IntPtr.Zero);   // SC_RESTORE
+                    AppSession.Pump();
+                    sizes.Add(form.Size);
+                }
+
+                if (sizes.Any(size => size != before))
+                    Assert.Fail($"Minimized and restored three times, the window should stay {before.Width} × {before.Height}; " +
+                        $"it was {string.Join(", then ", sizes.Select(s => $"{s.Width} × {s.Height}"))}.");
+            }
+        }
+
         [Test]
         public void WarningsShownOnceAcrossScaleChanges()
         {

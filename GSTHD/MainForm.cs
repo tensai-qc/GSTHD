@@ -114,9 +114,8 @@ namespace GSTHD
             }
         }
 
-        // WinForms restores a minimized window to a size computed from its client size, without the non-client bar
-        // (Form.RestoreWindowBoundsIfNecessary). OnResize is too late: the restore's own move ends last.
-        // Only this exact size: a size limited by Windows (larger than the screen) is left alone.
+        // WinForms restores without the non-client bar: height put back here (OnResize is too late).
+        // Only at the layout's size, give or take 2 px: Windows rounds it on a screen at another scale (647 → 648).
         private void KeepLayoutHeight(ref Message m)
         {
             if (layoutWindowSize.IsEmpty || WindowState != FormWindowState.Normal) return;
@@ -125,9 +124,11 @@ namespace GSTHD
             int flags = Marshal.ReadInt32(m.LParam, cxOffset + 8);
             if ((flags & 0x0001) != 0) return;   // SWP_NOSIZE
 
-            if (Marshal.ReadInt32(m.LParam, cxOffset) == layoutWindowSize.Width &&
-                Marshal.ReadInt32(m.LParam, cxOffset + 4) == layoutWindowSize.Height - CustomTitleBar.BarHeight)
-                Marshal.WriteInt32(m.LParam, cxOffset + 4, layoutWindowSize.Height);
+            const int Rounding = 2;
+            int cy = Marshal.ReadInt32(m.LParam, cxOffset + 4);
+            if (System.Math.Abs(Marshal.ReadInt32(m.LParam, cxOffset) - layoutWindowSize.Width) <= Rounding &&
+                System.Math.Abs(cy - (layoutWindowSize.Height - CustomTitleBar.BarHeight)) <= Rounding)
+                Marshal.WriteInt32(m.LParam, cxOffset + 4, cy + CustomTitleBar.BarHeight);
         }
 
         private Size layoutWindowSize;
