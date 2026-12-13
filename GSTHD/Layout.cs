@@ -31,6 +31,7 @@ namespace GSTHD
             new System.Runtime.CompilerServices.ConditionalWeakTable<JToken, string>();
         public LayoutSettings Settings;
         private GoMode goModeControl;
+        internal GoMode GoModeControl => goModeControl;
         public double UserScale { get; }
         public double ScaleFactor => UserScale * Dpi.Scale;
 

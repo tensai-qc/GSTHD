@@ -11,8 +11,11 @@ namespace GSTHD
 {
     class GoMode : PictureBox, IKeepsState
     {
-        public static GoMode Current;
         Bitmap[] glowFrames;
+        // Built once the layout is shown (Application.Idle), or when Go Mode is first set: long for a large image
+        string glowPath;
+        double glowScale;
+        float glowIntensity;
         int frameIndex;
         Rectangle glowDirty;
 
@@ -32,7 +35,8 @@ namespace GSTHD
         // A transparent control only shows its parent: the elements over the glow paint it behind themselves
         public static void PaintGlowBehind(Control c, PaintEventArgs e)
         {
-            var gm = Current;
+            // Each layout's own: a layout loaded to be checked or previewed has one too
+            var gm = (c.Parent as Layout)?.GoModeControl;
             var frame = gm?.CurrentFrame;
             if (frame == null || gm.Image == null || !gm.Visible || gm.Parent != c.Parent) return;
 
@@ -44,7 +48,8 @@ namespace GSTHD
             e.Graphics.DrawImage(frame, area, src, GraphicsUnit.Pixel);
         }
 
-        private void BuildFrames(string file, double scale, float intensity)
+        // Checked when the layout loads; only the image's header is read
+        private void PrepareFrames(string file, double scale, float intensity)
         {
             string path = ResourceFiles.Find(file);
             if (path == null)
@@ -53,15 +58,38 @@ namespace GSTHD
                 return;
             }
 
-            using (var src = Image.FromFile(path))
+            using (var stream = System.IO.File.OpenRead(path))
+            using (var header = Image.FromStream(stream, false, false))
             {
-                if (src.Width != src.Height)
+                if (header.Width != header.Height)
                 {
                     throw new InvalidLayoutFileException(
-                        $"Go Mode background image \"{file}\" must be square (is {src.Width}x{src.Height})"
+                        $"Go Mode background image \"{file}\" must be square (is {header.Width}x{header.Height})"
                     );
                 }
+            }
 
+            glowPath = path;
+            glowScale = scale;
+            glowIntensity = intensity;
+            Application.Idle += BuildFramesWhenIdle;
+        }
+
+        private void BuildFramesWhenIdle(object sender, EventArgs e)
+        {
+            Application.Idle -= BuildFramesWhenIdle;
+            // Not for a preview (Download), which is never clicked
+            if (FindForm() is MainForm) BuildFrames();
+        }
+
+        private void BuildFrames()
+        {
+            if (glowFrames != null || glowPath == null) return;
+            double scale = glowScale;
+            float intensity = glowIntensity;
+
+            using (var src = Image.FromFile(glowPath))
+            {
                 int w = Math.Max(1, (int)Math.Round(src.Width * scale));
                 int h = Math.Max(1, (int)Math.Round(src.Height * scale));
                 var rect = new Rectangle(0, 0, w, h);
@@ -139,11 +167,10 @@ namespace GSTHD
             {
                 BackgroundImage = data.BackgroundImage;
                 this.Name = data.BackgroundImage;
-                BuildFrames(data.BackgroundImage, scale, data.BackgroundImageIntensity > 0 ? data.BackgroundImageIntensity : 1f);
+                PrepareFrames(data.BackgroundImage, scale, data.BackgroundImageIntensity > 0 ? data.BackgroundImageIntensity : 1f);
             }
             this.BackColor = Color.Transparent;
             this.Controls.Add(GoModeImage);
-            Current = this;
         }
 
         private void Tictac_Tick(object sender, EventArgs e)
@@ -184,6 +211,7 @@ namespace GSTHD
 
             imageIndex = Math.Max(0, Math.Min(index, ListImageName.Count - 1));
             tictac.Enabled = imageIndex > 0;
+            if (imageIndex > 0) BuildFrames();
 
             GoModeImage.Image = ImageCache.Get(ListImageName[imageIndex]);
             GoModeImage.Name = ListImageName[imageIndex];
@@ -217,11 +245,12 @@ namespace GSTHD
         {
             if (disposing)
             {
+                Application.Idle -= BuildFramesWhenIdle;
+                glowPath = null;
                 tictac?.Stop();
                 tictac?.Dispose();
                 if (glowFrames != null)
                     foreach (var f in glowFrames) f?.Dispose();
-                if (Current == this) Current = null;
             }
             base.Dispose(disposing);
         }
