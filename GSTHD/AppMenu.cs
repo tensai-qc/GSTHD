@@ -1,6 +1,7 @@
 ﻿using GSTHD.Util;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -287,6 +288,25 @@ namespace GSTHD
                 if (found != null) return found;
             }
             return null;
+        }
+
+        /// <summary>Below the version: opens the release's page (the user downloads and runs the installer).</summary>
+        internal void ShowUpdate(UpdateCheck.Release release)
+        {
+            PopupMenu.Items.Add(new ToolStripMenuItem($"Update Available: {UpdateCheck.Display(release.Version)}…", null,
+                (s, e) => OpenPage(release.Page)) { ForeColor = PopupMenu.ForeColor });
+        }
+
+        private void OpenPage(string url)
+        {
+            try
+            {
+                Process.Start(url);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception || ex is InvalidOperationException)
+            {
+                Dialogs.Show(Form, $"Could not open {url}", Config.ErrorMessageTitlePrefix, MessageBoxIcon.None);
+            }
         }
 
         public void SetRenderer()

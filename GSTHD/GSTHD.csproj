@@ -155,6 +155,7 @@
     <Compile Include="TransparentPictureBox.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="UpdateCheck.cs" />
     <Compile Include="Util\JsonIO.cs" />
     <Compile Include="Util\Math.cs" />
     <Compile Include="Medallion.cs">

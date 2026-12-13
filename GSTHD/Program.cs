@@ -16,7 +16,10 @@ namespace GSTHD
 
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Application.Run(new MainForm());
+            var form = new MainForm();
+            // Here rather than in MainForm: the tests create the form without reaching GitHub
+            form.Shown += (s, e) => form.CheckForUpdate();
+            Application.Run(form);
         }
     }
 }

@@ -84,6 +84,15 @@ namespace GSTHD
             appMenu.SetRenderer();
         }
 
+        /// <summary>A newer release on GitHub: a notice in the menu and a dot on its button, nothing else.</summary>
+        internal async void CheckForUpdate()
+        {
+            var release = await UpdateCheck.NewerReleaseAsync(typeof(MainForm).Assembly.GetName().Version);
+            if (release == null || IsDisposed || appMenu == null) return;
+            appMenu.ShowUpdate(release);
+            titleBar.UpdateAvailable = true;
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);

@@ -23,6 +23,8 @@ namespace GSTHD
         public static int ButtonsWidth => ButtonWidth * ButtonCount;
         private static readonly float DotRadius = 1.5f * (float)Dpi.Scale;
         private static readonly float DotSpacing = 6f * (float)Dpi.Scale;
+        private static readonly float UpdateDotRadius = 3f * (float)Dpi.Scale;
+        private static readonly float UpdateDotOffset = 3f * (float)Dpi.Scale;
 
         // Left to right
         private const int MenuButton = 0;
@@ -65,6 +67,20 @@ namespace GSTHD
                 Rectangle r = ButtonRect(MenuButton);
                 Rectangle window = WindowRect();
                 return new Point(window.Left + r.Left, window.Top + r.Bottom);
+            }
+        }
+
+        private bool updateAvailable;
+
+        /// <summary>A dot on the menu button: the menu has an update notice.</summary>
+        public bool UpdateAvailable
+        {
+            get { return updateAvailable; }
+            set
+            {
+                if (updateAvailable == value) return;
+                updateAvailable = value;
+                Redraw();
             }
         }
 
@@ -319,6 +335,14 @@ namespace GSTHD
                     {
                         for (int dot = -1; dot <= 1; dot++)
                             g.FillEllipse(brush, cx + dot * DotSpacing - DotRadius, cy - DotRadius, 2 * DotRadius, 2 * DotRadius);
+                    }
+                    if (updateAvailable)
+                    {
+                        // Above the right dot, in Windows 11's orange: noticed without being an error
+                        Color accent = dark ? Color.FromArgb(247, 99, 12) : Color.FromArgb(202, 80, 16);
+                        float x = cx + DotSpacing + UpdateDotOffset, y = cy - UpdateDotOffset - DotRadius;
+                        using (var brush = new SolidBrush(accent))
+                            g.FillEllipse(brush, x - UpdateDotRadius, y - UpdateDotRadius, 2 * UpdateDotRadius, 2 * UpdateDotRadius);
                     }
                     break;
 
