@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace GSTHD.Tests
 {
-    /// <summary>Menu → Load Layout → Import…, after the file dialog: copied into Layouts, then loaded.</summary>
+    /// <summary>Menu → Layouts → Import Layout File…, after the file dialog: copied into Layouts, then loaded.</summary>
     [TestFixture]
     public class ImportLayoutTests
     {

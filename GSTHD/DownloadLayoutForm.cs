@@ -8,7 +8,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    /// <summary>Menu → Load Layout → Download…: the repository's layouts, one downloaded and loaded.</summary>
+    /// <summary>Menu → Layouts → Download…: the repository's layouts, one downloaded and loaded.</summary>
     class DownloadLayoutForm : ThemedDialog
     {
         private readonly LayoutDownloader downloader;
@@ -343,7 +343,7 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// A node per folder (collapsed), a node per layout (its path as Tag), as in Menu → Load Layout. A layout for a
+        /// A node per folder (collapsed), a node per layout (its path as Tag), as in Menu → Layouts. A layout for a
         /// newer version of GSTHD is greyed out, with the reason on its right, and its Tag is not a path: never downloaded.
         /// </summary>
         private void AddLayouts(IEnumerable<LayoutDownloader.Entry> entries)

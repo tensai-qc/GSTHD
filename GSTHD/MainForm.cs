@@ -20,6 +20,7 @@ namespace GSTHD
         readonly SortedSet<string> ListSometimesHintsSuggestions = new SortedSet<string>();
 
         AppMenu appMenu;
+        NoLayoutPage noLayoutPage;
         public LocalSettings LocalSettings { get; private set; }
         Layout ActiveLayout;
         internal Layout CurrentLayout => ActiveLayout;   // for the tests (GSTHD.Tests)
@@ -202,7 +203,7 @@ namespace GSTHD
             catch (GSTHDException ex)
             {
                 ShowWithoutLayout();
-                ShowErrorMessage(ex);
+                if (!(ex is NoLayoutException)) ShowErrorMessage(ex);
                 return;
             }
 
@@ -218,6 +219,12 @@ namespace GSTHD
             Size = layoutWindowSize;
             SetLocation();
             titleBar.ApplyTheme(BackColor);
+
+            noLayoutPage?.Dispose();
+            noLayoutPage = new NoLayoutPage(BackColor) { ShowLoadHint = AppMenu.HasLocalLayouts() };
+            noLayoutPage.DownloadClicked += (s, e) => appMenu?.OpenDownload();
+            noLayoutPage.ImportClicked += (s, e) => appMenu?.OpenImport();
+            Controls.Add(noLayoutPage);
         }
 
         /// <param name="fromSomeoneElse">Downloaded or imported: fonts it names that are not installed are reported.</param>
@@ -311,7 +318,7 @@ namespace GSTHD
                 // The settings were reloaded: the previous layout is not kept, as at startup
                 RemoveLayout();
                 ShowWithoutLayout();
-                ShowErrorMessage(ex);
+                if (!(ex is NoLayoutException)) ShowErrorMessage(ex);
                 return;
             }
 
@@ -604,6 +611,14 @@ namespace GSTHD
 
         private void PostloadLayout()
         {
+            if (noLayoutPage != null)
+            {
+                // Later: its button may still be handling the click that loaded the layout
+                var page = noLayoutPage;
+                noLayoutPage = null;
+                Controls.Remove(page);
+                BeginInvoke((Action)page.Dispose);
+            }
             ActiveLayout.Dock = DockStyle.Top;
             SetSize();
             SetLocation();
@@ -681,12 +696,12 @@ namespace GSTHD
     public class NoLayoutException : GSTHDException
     {
         public NoLayoutException()
-            : base("No Layout", "Choose a layout with Menu → Load Layout") { }
+            : base("No Layout", "Choose a layout with Menu → Layouts") { }
     }
 
     public class LayoutNotFoundException : GSTHDException
     {
         public LayoutNotFoundException(string layoutPath)
-            : base("Layout Not Found", $"Layout not found: {layoutPath}\n\nChoose another one with Menu → Load Layout") { }
+            : base("Layout Not Found", $"Layout not found: {layoutPath}\n\nChoose another one with Menu → Layouts") { }
     }
 }

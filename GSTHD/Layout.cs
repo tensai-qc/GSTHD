@@ -162,7 +162,7 @@ namespace GSTHD
 
         public static int ClampScale(int percent) => Math.Max(MinScale, Math.Min(MaxScale, percent));
 
-        private const string RootSometimesHintsFile = "sometimes_hints.json";
+        internal const string RootSometimesHintsFile = "sometimes_hints.json";
 
         /// <summary>
         /// The layout's file ("Sometimes", without .json), else sometimes_hints.json, else none. No warning.

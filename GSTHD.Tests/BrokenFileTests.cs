@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 
@@ -106,7 +107,18 @@ namespace GSTHD.Tests
         [Test]
         public void NoLayoutChosen()
         {
-            Check("", null, false, "Choose a layout with Menu → Load Layout");
+            // No message: the window shows how to get a layout
+            var problems = new List<string>();
+            using (var session = new AppSession("", 1.0))
+            {
+                if (session.Messages.Count > 0)
+                    problems.Add("No message expected, got: " + string.Join(" | ", session.Messages));
+                if (session.Layout != null)
+                    problems.Add("A layout was loaded, the window should show the download page.");
+                if (!session.Form.Controls.OfType<NoLayoutPage>().Any())
+                    problems.Add("The window should show the download page.");
+            }
+            Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
 
         [Test]
@@ -126,7 +138,7 @@ namespace GSTHD.Tests
         public void SettingsNotJson()
         {
             Check(LayoutFile, () => File.WriteAllText(Path.Combine(Root, "settings.json"), "{ \"ActiveLayout\": oops"),
-                false, "Invalid file: settings.json (line 1)", "Choose a layout with Menu → Load Layout");
+                false, "Invalid file: settings.json (line 1)");
         }
 
         [Test]

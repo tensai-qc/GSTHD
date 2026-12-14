@@ -18,7 +18,7 @@ namespace GSTHD
     }
 
     /// <summary>
-    /// Menu → Load Layout → Download…: the layouts listed in the repository's index.json; one is downloaded to the
+    /// Menu → Layouts → Download…: the layouts listed in the repository's index.json; one is downloaded to the
     /// same path in the install, with its sometimes hints list, then loaded.
     /// </summary>
     class LayoutDownloader
@@ -198,8 +198,8 @@ namespace GSTHD
             var files = new Files { Layout = await GetAsync(path) };
             if (files.Layout == null) return files;
 
-            files.HintsFile = SometimesFile(files.Layout);
-            var hints = files.HintsFile != null ? GetAsync(files.HintsFile) : Task.FromResult<byte[]>(null);
+            files.HintsFile = SometimesFile(files.Layout) ?? GSTHD.Layout.RootSometimesHintsFile;
+            var hints = GetAsync(files.HintsFile);
 
             // Templates' own templates too, a level at a time (a missing one is reported by CheckLayout)
             var level = TemplateFiles(files.Layout).ToList();
@@ -211,6 +211,9 @@ namespace GSTHD
                     .Distinct(StringComparer.OrdinalIgnoreCase).Where(t => !files.Templates.ContainsKey(t)).ToList();
             }
             files.Hints = await hints;
+            // The general list otherwise, as Layout.LoadSometimesHints
+            if (files.Hints == null && files.HintsFile != GSTHD.Layout.RootSometimesHintsFile)
+                files.Hints = await GetAsync(files.HintsFile = GSTHD.Layout.RootSometimesHintsFile);
             return files;
         }
 

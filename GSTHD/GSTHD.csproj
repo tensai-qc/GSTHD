@@ -111,6 +111,7 @@
     <Compile Include="LoadWarnings.cs" />
     <Compile Include="MenuTheme.cs" />
     <Compile Include="NativeMenuTheme.cs" />
+    <Compile Include="NoLayoutPage.cs" />
     <Compile Include="Settings.cs" />
     <Compile Include="Barren.cs" />
     <Compile Include="Chronometer.cs" />

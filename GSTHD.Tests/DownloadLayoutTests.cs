@@ -28,7 +28,7 @@ namespace GSTHD.Tests
         }
     }
 
-    /// <summary>Menu → Load Layout → Download…, without the window: the list, then one layout and its sometimes hints.</summary>
+    /// <summary>Menu → Layouts → Download…, without the window: the list, then one layout and its sometimes hints.</summary>
     [TestFixture]
     public class DownloadLayoutTests
     {

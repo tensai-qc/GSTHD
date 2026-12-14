@@ -34,6 +34,21 @@ namespace GSTHD.Tests
             }
         }
 
+        // No longer in releases: taken from the GSTHD-Layouts working copy when there is one
+        private static readonly string[] LayoutFiles = { "Layouts", "Templates", "Hints", "sometimes_hints.json" };
+
+        /// <summary>The layouts, templates and hints tested: GSTHD-Layouts as on disk, otherwise the tested folder's.</summary>
+        public static string LayoutsSource
+        {
+            get
+            {
+                string dir = TestContext.Parameters.Get("LayoutsRepo", "");
+                if (string.IsNullOrWhiteSpace(dir))
+                    dir = Path.GetFullPath(Path.Combine(TestContext.CurrentContext.TestDirectory, @"..\..\..\..\..\GSTHD-Layouts"));
+                return File.Exists(Path.Combine(dir, "index.json")) ? dir : Source;
+            }
+        }
+
         public static string Root
         {
             get
@@ -45,7 +60,15 @@ namespace GSTHD.Tests
                         Assert.Fail($"No GSTHD installation in \"{source}\" (no settings.json): set GsthdDir in GSTHD.Tests\\gsthd.runsettings.");
 
                     copy = Path.Combine(Path.GetTempPath(), "GSTHD.Tests", DateTime.Now.ToString("yyyyMMdd-HHmmss-fff"));
-                    CopyDirectory(source, copy);
+                    string layouts = LayoutsSource;
+                    bool fromRepo = layouts != source;
+                    CopyDirectory(source, copy, fromRepo ? LayoutFiles : null);
+                    foreach (string name in fromRepo ? LayoutFiles : new string[0])
+                    {
+                        string from = Path.Combine(layouts, name);
+                        if (Directory.Exists(from)) CopyDirectory(from, Path.Combine(copy, name));
+                        else if (File.Exists(from)) File.Copy(from, Path.Combine(copy, name));
+                    }
                     copyLock = new FileStream(Path.Combine(copy, LockName), FileMode.Create, FileAccess.ReadWrite, FileShare.None);
                 }
                 Directory.SetCurrentDirectory(copy);
@@ -79,7 +102,7 @@ namespace GSTHD.Tests
         /// <summary>Relative to Layouts, with "/". Sub-folders included, except "archive".</summary>
         public static IEnumerable<string> Layouts()
         {
-            string dir = Path.Combine(Source, "Layouts");
+            string dir = Path.Combine(LayoutsSource, "Layouts");
             if (!Directory.Exists(dir)) return new string[0];
             return Directory.GetFiles(dir, "*.json", SearchOption.AllDirectories)
                 .Select(f => f.Substring(dir.Length + 1).Replace('\\', '/'))
@@ -87,11 +110,12 @@ namespace GSTHD.Tests
                 .OrderBy(n => n, StringComparer.OrdinalIgnoreCase);
         }
 
-        private static void CopyDirectory(string from, string to)
+        private static void CopyDirectory(string from, string to, string[] skip = null)
         {
             Directory.CreateDirectory(to);
             foreach (string file in Directory.GetFiles(from))
             {
+                if (skip != null && skip.Contains(Path.GetFileName(file), StringComparer.OrdinalIgnoreCase)) continue;
                 string ext = Path.GetExtension(file).ToLowerInvariant();
                 if (ext == ".exe" || ext == ".dll" || ext == ".pdb" || ext == ".config" || ext == ".manifest") continue;
                 File.Copy(file, Path.Combine(to, Path.GetFileName(file)));
@@ -100,6 +124,7 @@ namespace GSTHD.Tests
             {
                 string name = Path.GetFileName(dir);
                 if (name.Equals("app.publish", StringComparison.OrdinalIgnoreCase)) continue;
+                if (skip != null && skip.Contains(name, StringComparer.OrdinalIgnoreCase)) continue;
                 CopyDirectory(dir, Path.Combine(to, name));
             }
         }

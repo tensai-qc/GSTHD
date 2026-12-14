@@ -97,7 +97,7 @@ namespace GSTHD
         {
             Items = new MenuItems();
 
-            Items.LoadLayout = new ToolStripMenuItem("Load Layout");
+            Items.LoadLayout = new ToolStripMenuItem("Layouts");
             // Filled now so that the item has a submenu (and DropDownOpening fires), again at each opening for
             // layouts added meanwhile
             FillLayoutList();
@@ -349,13 +349,15 @@ namespace GSTHD
                 Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("No layouts found") { Enabled = false });
 
             Items.LoadLayout.DropDownItems.Add(new ToolStripSeparator());
-            Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Import…", null, Menu_ImportLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
             Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Download…", null, Menu_DownloadLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
+            Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Import Layout File…", null, Menu_ImportLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
 
             CheckActiveLayout();
         }
 
-        private void Menu_ImportLayout(object sender, EventArgs e)
+        private void Menu_ImportLayout(object sender, EventArgs e) => OpenImport();
+
+        internal void OpenImport()
         {
             string file;
             // RestoreDirectory: files are read relative to the current directory, the executable's
@@ -368,12 +370,17 @@ namespace GSTHD
             CheckActiveLayout();
         }
 
-        private void Menu_DownloadLayout(object sender, EventArgs e)
+        private void Menu_DownloadLayout(object sender, EventArgs e) => OpenDownload();
+
+        internal void OpenDownload()
         {
             using (var dialog = new DownloadLayoutForm(Form))
                 dialog.ShowDialog(Form);
             CheckActiveLayout();
         }
+
+        internal static bool HasLocalLayouts() =>
+            Directory.Exists(LayoutsFolder) && Directory.EnumerateFiles(LayoutsFolder, "*.json", SearchOption.AllDirectories).Any();
 
         /// <summary>
         /// Sub-folders holding layouts become submenus, first (as in Windows Explorer). False if no layout, sub-folders
