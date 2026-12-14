@@ -108,42 +108,27 @@ namespace GSTHD
         public async Task<bool> DownloadAsync(string path, IWin32Window owner)
         {
             string name = DisplayName(path);
-            byte[] layout, hints = null;
-            string hintsFile = null;
-            var templates = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+            Files files;
             try
             {
-                layout = await Repository.GetAsync(path);
-                if (layout == null)
-                {
-                    Show(owner, $"{name} is no longer available.");
-                    return false;
-                }
-                hintsFile = SometimesFile(layout);
-                if (hintsFile != null)
-                    hints = await Repository.GetAsync(hintsFile);
-
-                // Those a template uses too; one missing from the repository is reported by CheckLayout if needed
-                var pending = new Queue<string>(TemplateFiles(layout));
-                while (pending.Count > 0)
-                {
-                    string template = pending.Dequeue();
-                    if (templates.ContainsKey(template)) continue;
-                    byte[] bytes = await Repository.GetAsync(template);
-                    templates[template] = bytes;
-                    if (bytes != null)
-                        foreach (string used in TemplateFiles(bytes)) pending.Enqueue(used);
-                }
+                files = await FetchAsync(path);
             }
             catch (Exception ex) when (IsConnectionProblem(ex))
             {
                 Show(owner, $"Could not download {name}. Check your connection.");
                 return false;
             }
+            if (files.Layout == null)
+            {
+                Show(owner, $"{name} is no longer available.");
+                return false;
+            }
+            byte[] layout = files.Layout, hints = files.Hints;
+            string hintsFile = files.HintsFile;
+            var templates = files.Templates;
             var downloaded = templates.Where(t => t.Value != null).ToList();
 
-            var problem = form.CheckLayout(layout, path, file =>
-                templates.TryGetValue(file, out byte[] bytes) && bytes != null ? Text(bytes) : Layout.ReadTemplateFile(file));
+            var problem = form.CheckLayout(layout, path, files.ReadTemplate);
             if (problem != null)
             {
                 form.ShowErrorMessage(problem);
@@ -184,12 +169,71 @@ namespace GSTHD
             return string.Equals(form.LocalSettings.ActiveLayout, path, StringComparison.Ordinal);
         }
 
+        /// <summary>A layout of the repository with what it uses there; Layout is null if no longer available.</summary>
+        public class Files
+        {
+            public byte[] Layout, Hints;
+            public string HintsFile;
+            public Dictionary<string, byte[]> Templates = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+
+            /// <summary>Templates not written yet: the downloaded ones, the files of the GSTHD folder otherwise.</summary>
+            public string ReadTemplate(string file) =>
+                Templates.TryGetValue(file, out byte[] bytes) && bytes != null ? Text(bytes) : GSTHD.Layout.ReadTemplateFile(file);
+        }
+
+        // Each file downloaded once per window: shared templates, preview files reused by Download
+        private readonly Dictionary<string, Task<byte[]>> downloads = new Dictionary<string, Task<byte[]>>(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>A connection problem is thrown, and the file downloaded again next time.</summary>
+        private Task<byte[]> GetAsync(string path)
+        {
+            if (!downloads.TryGetValue(path, out var task) || task.IsFaulted || task.IsCanceled)
+                downloads[path] = task = Repository.GetAsync(path);
+            return task;
+        }
+
+        /// <summary>The layout and what it uses, at the same time; a connection problem is thrown.</summary>
+        public async Task<Files> FetchAsync(string path)
+        {
+            var files = new Files { Layout = await GetAsync(path) };
+            if (files.Layout == null) return files;
+
+            files.HintsFile = SometimesFile(files.Layout);
+            var hints = files.HintsFile != null ? GetAsync(files.HintsFile) : Task.FromResult<byte[]>(null);
+
+            // Templates' own templates too, a level at a time (a missing one is reported by CheckLayout)
+            var level = TemplateFiles(files.Layout).ToList();
+            while (level.Count > 0)
+            {
+                var downloaded = await Task.WhenAll(level.Select(GetAsync));
+                for (int i = 0; i < level.Count; i++) files.Templates[level[i]] = downloaded[i];
+                level = downloaded.Where(bytes => bytes != null).SelectMany(TemplateFiles)
+                    .Distinct(StringComparer.OrdinalIgnoreCase).Where(t => !files.Templates.ContainsKey(t)).ToList();
+            }
+            files.Hints = await hints;
+            return files;
+        }
+
+        /// <summary>Downloaded in the background, for the previews; problems are left for when one is shown.</summary>
+        public void Prefetch(IEnumerable<string> paths)
+        {
+            foreach (string path in paths)
+                FetchAsync(path).ContinueWith(task => task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+        }
+
+        /// <summary>The layout as it would be shown, fitting in area; null if it cannot be loaded.</summary>
+        public Layout LoadPreview(string path, Files files, System.Drawing.Size area, out System.Drawing.Size visible)
+        {
+            visible = System.Drawing.Size.Empty;
+            return files.Layout == null ? null : form.LoadPreview(files.Layout, path, files.ReadTemplate, area, out visible);
+        }
+
         private static void Show(IWin32Window owner, string text)
         {
             Dialogs.Show(owner, text, Config.ErrorMessageTitlePrefix, MessageBoxIcon.None);
         }
 
-        private static bool IsConnectionProblem(Exception ex)
+        internal static bool IsConnectionProblem(Exception ex)
         {
             return ex is HttpRequestException || ex is TaskCanceledException || ex is WebException || ex is IOException;
         }

@@ -30,6 +30,9 @@ namespace GSTHD
         CustomTitleBar titleBar;
         EdgeResize edgeResize;
 
+        // The designer's BackColor: the window's until a layout sets its own
+        private static readonly Color DefaultBackground = Color.FromArgb(29, 29, 29);
+
         private const int LayoutChromeWidth = 20;
         private const int LayoutChromeHeight = 43;
 
@@ -412,7 +415,9 @@ namespace GSTHD
         }
 
         /// <summary>Missing images are collected for ShowLoadWarnings; fatal errors throw.</summary>
-        private Layout PreloadLayout(string layoutPath, string shownPath = null, Func<string, string> readTemplate = null)
+        /// <param name="sometimesHints">Filled with the layout's list; by default the one of the layout shown.</param>
+        private Layout PreloadLayout(string layoutPath, string shownPath = null, Func<string, string> readTemplate = null,
+            int? scale = null, SortedSet<string> sometimesHints = null)
         {
             LoadWarnings.Begin();
             Layout layout = null;
@@ -420,9 +425,9 @@ namespace GSTHD
             {
                 var path = FixLayoutPath(layoutPath);
 
-                layout = new Layout(path, LocalSettings.Scale, shownPath, readTemplate);
+                layout = new Layout(path, scale ?? LocalSettings.Scale, shownPath, readTemplate);
                 LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
-                layout.LoadContents(ActiveSettings, ListSometimesHintsSuggestions, ListPlacesWithTag);
+                layout.LoadContents(ActiveSettings, sometimesHints ?? ListSometimesHintsSuggestions, ListPlacesWithTag);
                 return layout;
             }
             catch
@@ -450,7 +455,7 @@ namespace GSTHD
             try
             {
                 File.WriteAllBytes(temp, layout);
-                PreloadLayout(temp, shownPath, readTemplate).Dispose();
+                PreloadLayout(temp, shownPath, readTemplate, sometimesHints: new SortedSet<string>()).Dispose();
                 LoadWarnings.Discard();
                 RestoreLayoutSettings();
                 return null;
@@ -463,6 +468,58 @@ namespace GSTHD
             {
                 File.Delete(temp);
             }
+        }
+
+        /// <summary>The layout as the window shows it, at the largest scale (up to 100 %) fitting in area; null if invalid.</summary>
+        /// <param name="visible">Its part shown in the window (the layout includes the margins of a former frame).</param>
+        internal Layout LoadPreview(byte[] layout, string shownPath, Func<string, string> readTemplate, Size area, out Size visible)
+        {
+            visible = Size.Empty;
+            string temp = Path.Combine(Path.GetTempPath(), "GSTHD-" + Guid.NewGuid().ToString("N") + ".json");
+            try
+            {
+                File.WriteAllBytes(temp, layout);
+                int scale;
+                // Its size only (the elements are not created)
+                using (var probe = new Layout(temp, 100, shownPath, readTemplate))
+                {
+                    Size full = VisibleSize(probe.SizeAt(1), 1);
+                    double fit = System.Math.Min((double)area.Width / full.Width, (double)area.Height / full.Height);
+                    scale = System.Math.Max(GSTHD.Layout.MinScale, System.Math.Min(100, (int)(fit * 100)));
+                }
+
+                var preview = PreloadLayout(temp, shownPath, readTemplate, scale, new SortedSet<string>());
+                LoadWarnings.Discard();
+                RestoreLayoutSettings();
+
+                visible = VisibleSize(preview.Size, preview.UserScale);
+                preview.BackColor = preview.Settings.BackgroundColor ?? DefaultBackground;
+                if (preview.Settings.BackgroundImage != null)
+                {
+                    // Docked to the window's width, as in the window
+                    var background = ScaledBackground(preview.Settings.BackgroundImage, new Size(visible.Width, preview.Height));
+                    preview.BackgroundImageLayout = ImageLayout.None;
+                    preview.BackgroundImage = background;
+                    preview.Disposed += (s, e) => background.Dispose();
+                }
+                return preview;
+            }
+            catch (GSTHDException)
+            {
+                return null;
+            }
+            finally
+            {
+                File.Delete(temp);
+            }
+        }
+
+        // Layout sizes include the margins of a native frame, which the window does not have
+        private static Size VisibleSize(Size layout, double userScale)
+        {
+            double s = userScale * Dpi.Scale;
+            return new Size(layout.Width - (int)System.Math.Round(LayoutChromeWidth * s),
+                layout.Height - (int)System.Math.Round(LayoutChromeHeight * s));
         }
 
         private void ShowLoadWarnings()
@@ -480,13 +537,8 @@ namespace GSTHD
         /// <param name="userScale">1 = 100 %.</param>
         private Size WindowSizeAt(double userScale)
         {
-            double s = userScale * Dpi.Scale;
-            Size layout = ActiveLayout.SizeAt(userScale);
-
-            // Layout sizes include the margins of a native frame, which the window does not have
-            int visibleWidth = layout.Width - (int)System.Math.Round(LayoutChromeWidth * s);
-            int visibleHeight = layout.Height - (int)System.Math.Round(LayoutChromeHeight * s);
-            return new Size(visibleWidth, CustomTitleBar.BarHeight + visibleHeight);
+            Size visible = VisibleSize(ActiveLayout.SizeAt(userScale), userScale);
+            return new Size(visible.Width, CustomTitleBar.BarHeight + visible.Height);
         }
 
         private bool IsOnScreen(Point location, Size size)
@@ -523,17 +575,7 @@ namespace GSTHD
             if (ActiveLayout.Settings.BackgroundImage != null)
             {
                 PerformLayout();
-                var size = ActiveLayout.ClientSize;
-
-                var src = ImageCache.Get(ActiveLayout.Settings.BackgroundImage);
-
-                var scaled = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
-                using (var g = Graphics.FromImage(scaled))
-                {
-                    g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                    g.DrawImage(src, new Rectangle(Point.Empty, size));
-                }
-
+                var scaled = ScaledBackground(ActiveLayout.Settings.BackgroundImage, ActiveLayout.ClientSize);
                 BackgroundImage = scaled;
                 ActiveLayout.BackgroundImageLayout = ImageLayout.None;
                 ActiveLayout.BackgroundImage = scaled;
@@ -547,6 +589,17 @@ namespace GSTHD
             {
                 oldBackground.Dispose();
             }
+        }
+
+        private static Bitmap ScaledBackground(string image, Size size)
+        {
+            var scaled = new Bitmap(size.Width, size.Height, PixelFormat.Format32bppPArgb);
+            using (var g = Graphics.FromImage(scaled))
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(ImageCache.Get(image), new Rectangle(Point.Empty, size));
+            }
+            return scaled;
         }
 
         private void PostloadLayout()
