@@ -27,7 +27,6 @@ namespace GSTHD
         internal Form ResizeFrame => edgeResize.Frame;
         internal Form ResizePreview => edgeResize.Preview;
         internal int? ResizePreviewPercent => edgeResize.PreviewPercent;
-        Settings ActiveSettings;
         CustomTitleBar titleBar;
         EdgeResize edgeResize;
 
@@ -77,7 +76,6 @@ namespace GSTHD
             var problems = new List<string>();
             LoadPlaces(problems);
             LocalSettings = ReadLocalSettings(problems);
-            ActiveSettings = new Settings(LocalSettings);
             if (problems.Count > 0)
                 Dialogs.Show(null, string.Join("\n\n", problems), Config.ErrorMessageTitlePrefix, MessageBoxIcon.None);
         }
@@ -463,23 +461,15 @@ namespace GSTHD
 
                 layout = new Layout(path, scale ?? LocalSettings.Scale, shownPath, readTemplate);
                 LoadWarnings.CheckImages(JObject.FromObject(LocalSettings));
-                layout.LoadContents(ActiveSettings, sometimesHints ?? ListSometimesHintsSuggestions, ListPlacesWithTag);
+                layout.LoadContents(LocalSettings, sometimesHints ?? ListSometimesHintsSuggestions, ListPlacesWithTag);
                 return layout;
             }
             catch
             {
                 layout?.Dispose();
                 LoadWarnings.Discard();
-                RestoreLayoutSettings();
                 throw;
             }
-        }
-
-        // LoadContents gave the settings the preloaded layout's: back to those of the layout shown
-        private void RestoreLayoutSettings()
-        {
-            if (ActiveLayout != null)
-                ActiveSettings.SetLayoutSettings(ActiveLayout.Settings);
         }
 
         /// <summary>Loaded from a temporary copy, then dropped: the problem, or null if valid.</summary>
@@ -493,7 +483,6 @@ namespace GSTHD
                 File.WriteAllBytes(temp, layout);
                 PreloadLayout(temp, shownPath, readTemplate, sometimesHints: new SortedSet<string>()).Dispose();
                 LoadWarnings.Discard();
-                RestoreLayoutSettings();
                 return null;
             }
             catch (GSTHDException ex)
@@ -526,7 +515,6 @@ namespace GSTHD
 
                 var preview = PreloadLayout(temp, shownPath, readTemplate, scale, new SortedSet<string>());
                 LoadWarnings.Discard();
-                RestoreLayoutSettings();
 
                 visible = VisibleSize(preview.Size, preview.UserScale);
                 preview.BackColor = preview.Settings.BackgroundColor ?? DefaultBackground;
@@ -652,8 +640,6 @@ namespace GSTHD
             SetSize();
             SetLocation();
             SetBackColor();
-
-            ActiveSettings.SetLayoutSettings(ActiveLayout.Settings);
 
             edgeResize.Attach((int)System.Math.Round(ActiveLayout.UserScale * 100));
             Controls.Add(ActiveLayout);

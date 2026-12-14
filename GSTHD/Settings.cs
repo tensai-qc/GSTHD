@@ -31,7 +31,7 @@ namespace GSTHD
         }
 
         private readonly LocalSettings Local;
-        private LayoutSettings Layout;
+        private readonly LayoutSettings Layout;
 
         public string ActiveLayout { get => Local.ActiveLayout; }
         public bool InvertScrollWheel { get => Local.InvertScrollWheel; }
@@ -130,13 +130,9 @@ namespace GSTHD
             }
         }
 
-        public Settings(LocalSettings local)
+        public Settings(LocalSettings local, LayoutSettings layout)
         {
             Local = local;
-        }
-
-        public void SetLayoutSettings(LayoutSettings layout)
-        {
             Layout = layout;
         }
     }

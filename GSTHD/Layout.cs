@@ -196,9 +196,9 @@ namespace GSTHD
             }
         }
 
-        public void LoadContents(Settings activeSettings, SortedSet<string> listSometimesHintsSuggestions, Dictionary<string, string> listPlacesWithTag)
+        public void LoadContents(LocalSettings localSettings, SortedSet<string> listSometimesHintsSuggestions, Dictionary<string, string> listPlacesWithTag)
         {
-            activeSettings.SetLayoutSettings(Settings);
+            var activeSettings = new Settings(localSettings, Settings);
             LoadSometimesHints(listSometimesHintsSuggestions);
             LoadWarnings.CheckImages(Json);
 
