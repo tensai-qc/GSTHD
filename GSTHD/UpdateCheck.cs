@@ -45,7 +45,7 @@ namespace GSTHD
             {
                 json = await Fetch();
             }
-            catch (Exception)
+            catch (Exception ex) when (LayoutDownloader.IsConnectionProblem(ex))
             {
                 return null;   // offline, timeout...: checked again at the next start
             }

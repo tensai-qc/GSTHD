@@ -256,7 +256,7 @@ namespace GSTHD
                 var remote = files.Templates.Where(t => t.Value != null).Prepend(new KeyValuePair<string, byte[]>(path, files.Layout));
                 return remote.Any(file => !local.TryGetValue(file.Key, out string fp) || fp != Fingerprint(Text(file.Value)));
             }
-            catch (Exception)
+            catch (Exception ex) when (ex is DownloadException || IsConnectionProblem(ex) || ex is UnauthorizedAccessException)
             {
                 return false;   // offline, unreadable files...: checked again at the next load
             }
