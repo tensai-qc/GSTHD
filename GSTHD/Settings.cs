@@ -40,6 +40,12 @@ namespace GSTHD
         public int MinDragThreshold { get => Local.MinDragThreshold; }
         public bool MoveLocationToSong { get => Local.MoveLocationToSong; }
         public SongMarkerBehaviourOption SongMarkerBehaviour { get => Local.SongMarkerBehaviour; }
+        public bool SongMarkerChecks => SongMarkerBehaviour == SongMarkerBehaviourOption.CheckOnly
+            || SongMarkerBehaviour == SongMarkerBehaviourOption.DropAndCheck || SongMarkerBehaviour == SongMarkerBehaviourOption.Full;
+        public bool SongMarkerTakesDrops => SongMarkerBehaviour != SongMarkerBehaviourOption.None
+            && SongMarkerBehaviour != SongMarkerBehaviourOption.CheckOnly;
+        public bool SongMarkerDrags => SongMarkerBehaviour == SongMarkerBehaviourOption.DragAndDrop
+            || SongMarkerBehaviour == SongMarkerBehaviourOption.Full;
         public string[] DefaultSongMarkerImages { get => Layout.DefaultSongMarkerImages ?? Local.DefaultSongMarkerImages; }
         public string[] DefaultGossipStoneImages { get => Layout.DefaultGossipStoneImages ?? Local.DefaultGossipStoneImages; }
         public string[] DefaultPathGoalImages { get => Layout.DefaultPathGoalImages ?? Local.DefaultPathGoalImages; }

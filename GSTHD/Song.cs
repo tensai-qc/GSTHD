@@ -65,48 +65,26 @@ namespace GSTHD
             DragEnter -= Mouse_DragEnter;
             DragDrop -= Mouse_DragDrop;
 
-            if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.None)
-            {
-                Visible = false;
-            }
-            else
-            {
-                Visible = true;
+            Visible = Settings.SongMarkerBehaviour != Settings.SongMarkerBehaviourOption.None;
+            if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.None) return;
 
-                if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.CheckOnly)
-                {
-                    MouseDown += ProgressBehaviour.Mouse_ClickDown;
-                }
-                else if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.DropOnly)
-                {
-                    MouseDown += Mouse_MiddleClickDown;
-                    MouseUp += DragBehaviour.Mouse_ClickUp;
-                    DragDrop += Mouse_DragDrop;
-                }
-                else if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.DropAndCheck)
-                {
-                    MouseDown += ProgressBehaviour.Mouse_ClickDown;
-                    MouseUp += DragBehaviour.Mouse_ClickUp;
-                    DragDrop += Mouse_DragDrop;
-                }
-                else if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.DragAndDrop)
-                {
-                    MouseDown += Mouse_MiddleClickDown;
-                    MouseUp += DragBehaviour.Mouse_ClickUp;
-                    MouseDown += DragBehaviour.Mouse_ClickDown;
-                    MouseMove += Mouse_Move;
-                    DragEnter += Mouse_DragEnter;
-                    DragDrop += Mouse_DragDrop;
-                }
-                else if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.Full)
-                {
-                    MouseDown += ProgressBehaviour.Mouse_ClickDown;
-                    MouseUp += DragBehaviour.Mouse_ClickUp;
-                    MouseDown += DragBehaviour.Mouse_ClickDown;
-                    MouseMove += Mouse_Move;
-                    DragEnter += Mouse_DragEnter;
-                    DragDrop += Mouse_DragDrop;
-                }
+            // Without checking, the middle click still clears the marker
+            if (Settings.SongMarkerChecks)
+                MouseDown += ProgressBehaviour.Mouse_ClickDown;
+            else
+                MouseDown += Mouse_MiddleClickDown;
+
+            if (Settings.SongMarkerTakesDrops)
+            {
+                MouseUp += DragBehaviour.Mouse_ClickUp;
+                DragDrop += Mouse_DragDrop;
+            }
+
+            if (Settings.SongMarkerDrags)
+            {
+                MouseDown += DragBehaviour.Mouse_ClickDown;
+                MouseMove += Mouse_Move;
+                DragEnter += Mouse_DragEnter;
             }
         }
 
@@ -282,7 +260,6 @@ namespace GSTHD
         public void UpdateFromSettings()
         {
             SongMarker.DragEnter -= Mouse_DragEnter;
-            DragDrop -= Mouse_DragDrop;
             DragDrop -= Mouse_DragDrop_WithMoveLocationToSong;
             DragDrop -= SongMarker.Mouse_DragDrop;
             MouseMove -= Mouse_Move;
@@ -300,32 +277,17 @@ namespace GSTHD
                     );
                 }
 
-                if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.CheckOnly)
-                {
-                    MouseMove += Mouse_Move;
-                    SongMarker.MouseMove += Mouse_Move;
-                }
-                else if (Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.DropOnly
-                    || Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.DropAndCheck
-                    || Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.DragAndDrop
-                    || Settings.SongMarkerBehaviour == Settings.SongMarkerBehaviourOption.Full)
+                bool moveToSong = Settings.SongMarkerTakesDrops && Settings.MoveLocationToSong;
+                if (Settings.SongMarkerTakesDrops)
                 {
                     SongMarker.DragEnter += Mouse_DragEnter;
                     DragDrop += SongMarker.Mouse_DragDrop;
-
-                    if (Settings.MoveLocationToSong)
-                    {
-                        DragDrop += Mouse_DragDrop_WithMoveLocationToSong;
-                        MouseMove += Mouse_Move_WithMoveLocationToSong;
-                        SongMarker.MouseMove += Mouse_Move_WithMoveLocationToSong;
-                    }
-                    else
-                    {
-                        DragDrop += Mouse_DragDrop;
-                        MouseMove += Mouse_Move;
-                        SongMarker.MouseMove += Mouse_Move;
-                    }
+                    if (moveToSong) DragDrop += Mouse_DragDrop_WithMoveLocationToSong;
                 }
+
+                MouseEventHandler move = moveToSong ? Mouse_Move_WithMoveLocationToSong : (MouseEventHandler)Mouse_Move;
+                MouseMove += move;
+                SongMarker.MouseMove += move;
             }
 
             SongMarker.UpdateFromSettings();
@@ -346,8 +308,6 @@ namespace GSTHD
         {
             DragBehaviour.Mouse_Move(sender, e);
         }
-
-        private void Mouse_DragDrop(object sender, DragEventArgs e) { }
 
         private void Mouse_DragDrop_WithMoveLocationToSong(object sender, DragEventArgs e)
         {
