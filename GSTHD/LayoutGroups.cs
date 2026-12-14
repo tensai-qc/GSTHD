@@ -9,14 +9,8 @@ using Newtonsoft.Json.Linq;
 namespace GSTHD
 {
     /// <summary>
-    /// The layout's "Groups": a group has a Name, X, Y, an optional Visible, and lists of elements by category
-    /// ("Medallions", "Items"...) placed relative to it, or other groups. They become ordinary elements at absolute
-    /// positions before anything else reads the layout (Default sections, scale). Grouped and ungrouped elements are
-    /// all kept; a category takes its place in the layout where it first appears, its elements in the file's order.
-    ///
-    /// A group can take its contents from a template ("Template": "Templates/Tensai/items.json", a file written like a
-    /// group, shared by layouts). The group's own elements and groups change those of the template with the same name
-    /// (only the properties they write; arrays replaced) or are added. The template's AppSize comes under the layout's.
+    /// The layout's "Groups", elements placed relative to a group, turned into ordinary elements before anything else
+    /// reads the layout. A group's "Template" file gives its contents, which the group's own elements change or extend.
     /// </summary>
     static class LayoutGroups
     {

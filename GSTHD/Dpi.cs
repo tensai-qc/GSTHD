@@ -7,10 +7,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    /// <summary>
-    /// The application is system DPI-aware: it scales its own pixel sizes. Fonts in points follow the DPI on
-    /// their own.
-    /// </summary>
+    /// <summary>System DPI-aware: the application scales its own pixel sizes; fonts in points follow the DPI.</summary>
     static class Dpi
     {
         [DllImport("user32.dll")]
@@ -18,18 +15,13 @@ namespace GSTHD
 
         private static double? scale;
 
-        /// <summary>
-        /// Call first in Main, before any window is created. In code rather than in a manifest: with the project's
-        /// ClickOnce settings, a manifest is a separate file next to the exe, easily left out when copying it.
-        /// </summary>
+        /// <summary>Call first in Main, before any window is created.</summary>
         public static void EnableAwareness()
         {
             SetProcessDPIAware();
         }
 
-        /// <summary>
-        /// System DPI / 96. Set only by the tests, to simulate other display scales.
-        /// </summary>
+        /// <summary>System DPI / 96. Set only by the tests, to simulate other display scales.</summary>
         public static double Scale
         {
             get
@@ -45,9 +37,8 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// Layouts were tuned at 96 DPI, where a size in points is rounded to whole pixels (8 pt: 11 px). Rounded at
-        /// the actual DPI (8 pt: 13 px at 120 DPI), small text is smaller than the layout expects: rounded at 96 DPI,
-        /// then scaled (11 px × 1.25: 14 px).
+        /// Rounded to whole pixels at 96 DPI, as layouts were tuned (8 pt: 11 px), then scaled (× 1.25: 14 px); rounded
+        /// at 120 DPI, 8 pt would be 13 px, smaller than the layout expects.
         /// </summary>
         public static Font CreateFont(string familyName, TextSize size, FontStyle style)
         {
@@ -55,10 +46,8 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// For a text that is one of known texts (place names): the largest size, at most the scaled one, at which
-        /// none is wider than its 100 % width × the scale (the layout's and the display's). Letter widths and sizes
-        /// are rounded to whole pixels, so scaling the size alone can make a text wider than the scale (Gerudo
-        /// Training Grounds: 194 px at 15 px, 395 px at 30 px).
+        /// The largest size, at most the scaled one, at which no text (place names) is wider than its 100 % width × the
+        /// scale: letter widths are rounded, so a text can grow faster than its size (194 px at 15 px, 395 px at 30 px).
         /// </summary>
         public static Font CreateFittedFont(string familyName, TextSize size, FontStyle style, IEnumerable<string> texts)
         {
@@ -104,9 +93,8 @@ namespace GSTHD
         {
             double pixels = Math.Max(1, Math.Round(size.PixelsAt96 * Scale));
 
-            // A hair under the size: to draw text (TextRenderer), WinForms converts pixels to points and back at the
-            // display's DPI, rounding up. At 120 DPI, the float error of that round trip makes a third of the sizes
-            // a pixel larger (11 drawn as 12...): text wider than measured, cut.
+            // A hair under: TextRenderer converts pixels to points and back, rounding up; at 120 DPI the float error
+            // made a third of the sizes a pixel larger, text wider than measured (cut).
             return (float)(pixels - 0.01);
         }
 

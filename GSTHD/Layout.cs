@@ -164,9 +164,7 @@ namespace GSTHD
 
         internal const string RootSometimesHintsFile = "sometimes_hints.json";
 
-        /// <summary>
-        /// The layout's file ("Sometimes", without .json), else sometimes_hints.json, else none. No warning.
-        /// </summary>
+        /// <summary>The layout's file ("Sometimes", without .json), else sometimes_hints.json, else none. No warning.</summary>
         private void LoadSometimesHints(SortedSet<string> hints)
         {
             string layoutFile = Json["Sometimes"]?.Type == JTokenType.String ? (string)Json["Sometimes"] + ".json" : null;

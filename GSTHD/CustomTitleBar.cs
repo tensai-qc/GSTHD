@@ -410,9 +410,7 @@ namespace GSTHD
 
         public delegate void WndProcHandler(ref Message m);
 
-        /// <summary>
-        /// Call first in the window's WndProc, with its base WndProc. Returns true if the message was handled.
-        /// </summary>
+        /// <summary>Call first in the window's WndProc, with its base WndProc. Returns true if the message was handled.</summary>
         public bool HandleMessage(ref Message m, WndProcHandler baseWndProc)
         {
             switch (m.Msg)

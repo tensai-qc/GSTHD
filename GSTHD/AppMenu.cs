@@ -384,10 +384,7 @@ namespace GSTHD
         internal static bool HasLocalLayouts() =>
             Directory.Exists(LayoutsFolder) && Directory.EnumerateFiles(LayoutsFolder, "*.json", SearchOption.AllDirectories).Any();
 
-        /// <summary>
-        /// Sub-folders holding layouts become submenus, first (as in Windows Explorer). False if no layout, sub-folders
-        /// included.
-        /// </summary>
+        /// <summary>Sub-folders holding layouts as submenus, first (as in Windows Explorer). False if no layout at all.</summary>
         /// <param name="folder">Relative to the executable, with "/": the form ActiveLayout is saved in.</param>
         private bool AddLayouts(ToolStripMenuItem menu, string folder)
         {

@@ -6,7 +6,7 @@ using NUnit.Framework;
 
 namespace GSTHD.Tests
 {
-    /// <summary>Font sizes: 13 or "13" (points, as always), "13pt", "13.5pt", "18px" (pixels at 100 %).</summary>
+    /// <summary>Font sizes: 13 or "13" (points), "13pt", "13.5pt", "18px" (pixels at 100 %).</summary>
     [TestFixture]
     public class FontSizeTests
     {

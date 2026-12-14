@@ -139,8 +139,7 @@ namespace GSTHD
                 var cp = base.CreateParams;
                 cp.Style |= 0x00020000 | 0x00080000;   // WS_MINIMIZEBOX | WS_SYSMENU
 
-                // No WS_MAXIMIZEBOX: the layout sets the size. Same bit as WS_TABSTOP, which WinForms sets
-                // (MaximizeBox = false does not clear it).
+                // No WS_MAXIMIZEBOX: also WS_TABSTOP, which WinForms sets whatever MaximizeBox says
                 cp.Style &= ~0x00010000;
                 return cp;
             }
@@ -165,8 +164,8 @@ namespace GSTHD
 
         private Size layoutWindowSize;
 
-        // A minimized window loses its contents: restored, it would show empty until repainted. Cloaked (hidden, still
-        // painted) from the restore's first move, whatever restores it, until everything is painted.
+        // Restored, a minimized window shows empty until repainted: cloaked (hidden, still painted) from the
+        // restore's first move until everything is painted.
         private void HideUntilPainted()
         {
             if (!minimized || IsIconic(Handle)) return;
@@ -261,10 +260,7 @@ namespace GSTHD
             LoadLayout(layoutPath, layoutPath, null, fromSomeoneElse);
         }
 
-        /// <summary>
-        /// Copied into Layouts, replacing a file of the same name if the user agrees, then loaded. Checked first: an
-        /// invalid file is not copied.
-        /// </summary>
+        /// <summary>Checked, copied into Layouts (a file of the same name only if the user agrees), then loaded.</summary>
         public void ImportLayout(string sourcePath)
         {
             string fileName = Path.GetFileName(sourcePath);
@@ -300,7 +296,7 @@ namespace GSTHD
             try
             {
                 layout = PreloadLayout(readFrom);
-                // the layout resolved: its templates and their Default sections included
+                // Resolved: its templates and Default sections included
                 if (fromSomeoneElse) LoadWarnings.CheckFonts(layout.Json);
             }
             catch (GSTHDException ex)
@@ -670,10 +666,7 @@ namespace GSTHD
             edgeResize.UpdateFrame();
         }
 
-        /// <summary>
-        /// Saved in settings.json, then the layout is loaded again at that scale, where the window is, with the user's
-        /// marks.
-        /// </summary>
+        /// <summary>Saved, then the layout is reloaded at that scale, in place, with the user's marks.</summary>
         public void SetScale(int percent)
         {
             LocalSettings.Scale = GSTHD.Layout.ClampScale(percent);
@@ -695,9 +688,10 @@ namespace GSTHD
             }
         }
 
-        /// <summary>The largest scale (%) at which the window fits on its screen (Windows limits a window's height to it).</summary>
+        /// <summary>The smallest scale (%) the window allows (room for the title bar's buttons).</summary>
         internal int SmallestScale() => ActiveLayout == null ? EdgeResize.MinDragScale : edgeResize.SmallestScale();
 
+        /// <summary>The largest scale (%) at which the window fits on its screen (Windows limits a window's height to it).</summary>
         internal int MaxScaleOnScreen()
         {
             if (ActiveLayout == null) return GSTHD.Layout.MaxScale;

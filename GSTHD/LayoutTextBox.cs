@@ -8,10 +8,8 @@ using System.Windows.Forms.VisualStyles;
 namespace GSTHD
 {
     /// <summary>
-    /// The layout's single-line text boxes. They keep the layout's height (AutoSize off) with their text centered
-    /// vertically: a single-line edit draws its text at the top, so the client area is reduced to one line
-    /// (WM_NCCALCSIZE) and the bands around it, now non-client, are painted here, with the themed border always in
-    /// its normal state. Optional BorderColor and TextPadding.
+    /// The layout's text boxes, at the layout's height with their text centered: the client area is one line
+    /// (WM_NCCALCSIZE), the bands around it painted here, the themed border always in its normal state.
     /// </summary>
     class LayoutTextBox : TextBox, IKeepsState
     {
@@ -222,10 +220,7 @@ namespace GSTHD
             using (var brush = new SolidBrush(BackColor)) g.FillRectangle(brush, inside);
         }
 
-        /// <summary>
-        /// The corners show what the parent paints behind the box: its color, and its background image. The border is
-        /// as thick as the native one.
-        /// </summary>
+        /// <summary>Corners: what the parent paints behind (color, background image); the border as thick as the native one.</summary>
         private void PaintRounded(Graphics g, Rectangle bounds, int thickness)
         {
             Control parent = Parent;
@@ -286,10 +281,7 @@ namespace GSTHD
             return path;
         }
 
-        /// <summary>
-        /// The themed border's brightness, drawn over black, is the coverage of BorderColor: the native shape stays
-        /// (rounded corners, antialiasing).
-        /// </summary>
+        /// <summary>The themed border drawn over black gives BorderColor's coverage: the native shape stays.</summary>
         private Bitmap GetTintedBorder(VisualStyleRenderer renderer, Size size, Color background)
         {
             if (tintedBorder != null && tintedBorder.Size == size) return tintedBorder;

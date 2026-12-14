@@ -263,10 +263,6 @@ namespace GSTHD
 
         private Color Dimmed => MenuTheme.Blend(foreground, field, 0.5f);
 
-        /// <summary>
-        /// A note at the right of some rows, drawn after Windows paints the tree (owner drawing would leave Windows'
-        /// own text and selection to redo), only where it repainted: drawn twice, antialiased text thickens.
-        /// </summary>
         // The active layout, if the repository has a newer version: shown on it and on the folders leading to it
         private readonly string outdated;
         private const string UpdateAvailable = "update available";
@@ -277,6 +273,10 @@ namespace GSTHD
         private bool LeadsToOutdated(TreeNode node) =>
             node.Tag == null && node.Nodes.Cast<TreeNode>().Any(child => IsOutdated(child) || LeadsToOutdated(child));
 
+        /// <summary>
+        /// Notes right of some rows, drawn after Windows paints the tree (owner draw would mean redoing its text and
+        /// selection), only where repainted: antialiased text drawn twice thickens.
+        /// </summary>
         private class NoteTreeView : TreeView
         {
             public Func<TreeNode, string> Note = node => null;
@@ -368,8 +368,8 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// A node per folder (collapsed), a node per layout (its path as Tag), as in Menu → Layouts. A layout for a
-        /// newer version of GSTHD is greyed out, with the reason on its right, and its Tag is not a path: never downloaded.
+        /// A node per folder (collapsed) and per layout (its path as Tag), as in Menu → Layouts. A layout for a newer
+        /// GSTHD is greyed out, the reason on its right, and its Tag is not a path: never downloaded.
         /// </summary>
         private void AddLayouts(IEnumerable<LayoutDownloader.Entry> entries)
         {

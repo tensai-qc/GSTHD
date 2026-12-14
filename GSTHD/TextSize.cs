@@ -4,15 +4,13 @@ using Newtonsoft.Json;
 
 namespace GSTHD
 {
-    /// <summary>
-    /// A font size in a layout or settings.json: 13 or "13" (points, as always), "13.5pt" or "18px" (pixels at 100 %).
-    /// </summary>
+    /// <summary>A font size in a layout or settings.json: 13 or "13" (points), "13.5pt" or "18px" (pixels at 100 %).</summary>
     [JsonConverter(typeof(TextSizeConverter))]
     public struct TextSize
     {
         public readonly float Value;
         public readonly bool InPixels;
-        private readonly double factor;   // the layout's Scale; 0: not scaled
+        private readonly double factor;   // settings.json's Scale, applied by Scaled; 0: not scaled
 
         private TextSize(float value, bool inPixels, double factor)
         {
@@ -28,7 +26,7 @@ namespace GSTHD
 
         public TextSize Scaled(double scale) => new TextSize(Value, InPixels, Factor * scale);
 
-        /// <summary>The layout's Scale applied by Scaled.</summary>
+        /// <summary>The scale applied by Scaled (1 if none).</summary>
         public double Factor => factor == 0 ? 1 : factor;
 
         public TextSize Unscaled => new TextSize(Value, InPixels, 1);

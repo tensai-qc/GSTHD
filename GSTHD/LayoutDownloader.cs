@@ -101,9 +101,8 @@ namespace GSTHD
         }
 
         /// <summary>
-        /// The layout is checked before anything is written, with the templates it uses. A file that exists with other
-        /// contents is replaced only if the user agrees: No for the layout or a template cancels, No for its sometimes
-        /// hints keeps the user's list. False if not loaded.
+        /// Checked with its templates before anything is written. A different local file is replaced only if the user
+        /// agrees: No cancels, except for the sometimes list (the user's is kept). False if not loaded.
         /// </summary>
         public async Task<bool> DownloadAsync(string path, IWin32Window owner)
         {
@@ -319,7 +318,7 @@ namespace GSTHD
             {
                 File.WriteAllText(DownloadedFile, json.ToString());
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }   // only no update notice
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }   // then no update notice
         }
 
         private static void Show(IWin32Window owner, string text)
@@ -357,8 +356,7 @@ namespace GSTHD
                 path.EndsWith(".json", StringComparison.OrdinalIgnoreCase) && path.Length > LayoutsPrefix.Length + ".json".Length;
         }
 
-        // The layout's "Sometimes" (without .json), only in Hints or the general list: never settings.json or another
-        // file of the install
+        // The layout's "Sometimes" (without .json), only under Hints or the general list: never another file
         private static string SometimesFile(byte[] layout)
         {
             JToken sometimes;

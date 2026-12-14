@@ -6,10 +6,7 @@ using System.Windows.Forms;
 
 namespace GSTHD
 {
-    /// <summary>
-    /// Images missing while loading a layout: the layout loads anyway (empty images) and they are listed
-    /// in one short warning at the end.
-    /// </summary>
+    /// <summary>Missing images (and fonts) found while loading: the layout loads anyway, one short warning at the end.</summary>
     public static class LoadWarnings
     {
         private const int MaxListedImages = 15;

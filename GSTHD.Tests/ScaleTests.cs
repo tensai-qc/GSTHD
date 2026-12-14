@@ -11,7 +11,7 @@ using NUnit.Framework;
 
 namespace GSTHD.Tests
 {
-    /// <summary>The layouts' scale: settings.json's Scale (Menu → Settings → Size → Scale…), no longer the layout's.</summary>
+    /// <summary>The layouts' scale: settings.json's Scale (Menu → Settings → Size → Scale…); the layout's own is ignored.</summary>
     [TestFixture]
     public class ScaleTests
     {

@@ -5,10 +5,7 @@ using Newtonsoft.Json.Linq;
 
 namespace GSTHD
 {
-    /// <summary>
-    /// The images of the Resources folder. Layouts and settings written for 0.9.0 name images since moved or renamed:
-    /// Resources\compatibility.json gives their new names.
-    /// </summary>
+    /// <summary>The Resources folder's images; names used in 0.9.0 found through Resources\compatibility.json.</summary>
     public static class ResourceFiles
     {
         public const string Folder = "Resources";

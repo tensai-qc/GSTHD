@@ -34,7 +34,7 @@ namespace GSTHD.Tests
             }
         }
 
-        // No longer in releases: taken from the GSTHD-Layouts working copy when there is one
+        // Not in releases: taken from the GSTHD-Layouts working copy when there is one
         private static readonly string[] LayoutFiles = { "Layouts", "Templates", "Hints", "sometimes_hints.json" };
 
         /// <summary>The layouts, templates and hints tested: GSTHD-Layouts as on disk, otherwise the tested folder's.</summary>
