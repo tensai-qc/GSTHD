@@ -104,6 +104,7 @@ namespace GSTHD.Tests
                 if (Directory.Exists(Local("Layouts/__test_download"))) Directory.Delete(Local("Layouts/__test_download"), true);
                 if (Directory.Exists(Local(TemplatesFolder))) Directory.Delete(Local(TemplatesFolder), true);
                 File.Delete(Local(HintsName + ".json"));
+                File.Delete(Local(LayoutDownloader.DownloadedFile));
             }
             Assert.That(problems, Is.Empty, string.Join("\n", problems));
         }
@@ -372,6 +373,127 @@ namespace GSTHD.Tests
                 if (session.Messages.Count != 1 || !session.Messages[0].Contains("Could not download __test_download/Test. Check your connection."))
                     problems.Add("Expected \"Could not download __test_download/Test. Check your connection.\", got: " + string.Join(" | ", session.Messages));
             });
+        }
+
+        // ---- Layout updates: noticed only for a layout downloaded here and left unchanged ----
+
+        static bool IsOutdated(AppSession session) =>
+            new LayoutDownloader(session.Form).IsOutdatedAsync(LayoutPath).GetAwaiter().GetResult();
+
+        /// <summary>The layout, then the template it uses, changes in the repository.</summary>
+        [Test]
+        public void UpdateNoticedWhenUnchanged()
+        {
+            WithSession(true, (session, repository, problems) =>
+            {
+                WriteIndex(LayoutPath);
+                WriteRepo(LayoutPath, LayoutWithTemplates());
+                WriteRepo(OuterTemplate, OuterTemplateText());
+                WriteRepo(InnerTemplate, InnerTemplateText(320));
+                CheckLoaded(session, Download(session), problems, 320);
+                if (IsOutdated(session))
+                    problems.Add("Just downloaded: no update should be noticed.");
+
+                WriteRepo(InnerTemplate, InnerTemplateText(330));
+                if (!IsOutdated(session))
+                    problems.Add("A template of the layout changed in the repository: the update should be noticed.");
+
+                WriteRepo(InnerTemplate, InnerTemplateText(320));
+                WriteRepo(LayoutPath, LayoutWithTemplates().Replace("200", "210"));
+                if (!IsOutdated(session))
+                    problems.Add("The layout changed in the repository: the update should be noticed.");
+
+                // Formatting only: not a customization
+                WriteLocal(LayoutPath, JToken.Parse(File.ReadAllText(Local(LayoutPath))).ToString(Newtonsoft.Json.Formatting.None));
+                if (!IsOutdated(session))
+                    problems.Add("The local layout was only reformatted: the update should still be noticed.");
+            });
+        }
+
+        [Test]
+        public void UpdateNotNoticedWhenCustomized()
+        {
+            WithSession(true, (session, repository, problems) =>
+            {
+                WriteIndex(LayoutPath);
+                WriteRepo(LayoutPath, LayoutWithTemplates());
+                WriteRepo(OuterTemplate, OuterTemplateText());
+                WriteRepo(InnerTemplate, InnerTemplateText(320));
+                CheckLoaded(session, Download(session), problems, 320);
+                WriteRepo(LayoutPath, LayoutWithTemplates().Replace("200", "210"));
+
+                WriteLocal(InnerTemplate, InnerTemplateText(325));
+                if (IsOutdated(session))
+                    problems.Add("The user changed a template of the layout: no update should be noticed.");
+
+                WriteLocal(InnerTemplate, InnerTemplateText(320));
+                WriteLocal(LayoutPath, LayoutWithTemplates().Replace("200", "205"));
+                if (IsOutdated(session))
+                    problems.Add("The user changed the layout: no update should be noticed.");
+            });
+        }
+
+        [Test]
+        public void UpdateNotNoticedWhenUnknown()
+        {
+            WithSession(true, (session, repository, problems) =>
+            {
+                WriteIndex(LayoutPath);
+                WriteRepo(LayoutPath, LayoutText(320));
+                WriteLocal(LayoutPath, LayoutText(310));
+                if (IsOutdated(session))
+                    problems.Add("Not downloaded with GSTHD (no record): no update should be noticed.");
+
+                CheckLoaded(session, Download(session), problems, 320);
+                WriteRepo(LayoutPath, LayoutText(330));
+                repository.Unreachable = true;
+                if (IsOutdated(session))
+                    problems.Add("Offline: no update should be noticed.");
+
+                repository.Unreachable = false;
+                WriteRepo("index.json", new JObject
+                {
+                    ["version"] = 3,
+                    ["layouts"] = new JArray(new JObject { ["path"] = LayoutPath, ["version"] = 99 }),
+                }.ToString());
+                if (IsOutdated(session))
+                    problems.Add("The new version needs a newer GSTHD: no update should be noticed.");
+
+                WriteIndex();
+                if (IsOutdated(session))
+                    problems.Add("No longer in the repository's list: no update should be noticed.");
+            });
+        }
+
+        /// <summary>Through the window, as at startup: the active layout is marked, until it is downloaded again.</summary>
+        [Test]
+        public void UpdateShownThenCleared()
+        {
+            var previousFetch = UpdateCheck.Fetch;
+            UpdateCheck.Fetch = () => Task.FromResult<string>(null);
+            try
+            {
+                WithSession(true, (session, repository, problems) =>
+                {
+                    WriteIndex(LayoutPath);
+                    WriteRepo(LayoutPath, LayoutText(320));
+                    CheckLoaded(session, Download(session), problems, 320);
+                    WriteRepo(LayoutPath, LayoutText(330));
+
+                    session.Form.CheckForUpdate();
+                    AppSession.Pump();
+                    if (session.Form.OutdatedLayout != LayoutPath)
+                        problems.Add($"The active layout should be shown as having an update, got \"{session.Form.OutdatedLayout}\".");
+
+                    CheckLoaded(session, Download(session), problems, 330);
+                    if (session.Form.OutdatedLayout != null)
+                        problems.Add("Downloaded again: the update should no longer be shown.");
+                });
+            }
+            finally
+            {
+                UpdateCheck.Fetch = previousFetch;
+            }
         }
     }
 }

@@ -164,6 +164,7 @@ namespace GSTHD
                 Show(owner, $"Could not save {name}.\n\n{ex.Message}");
                 return false;
             }
+            Record(downloaded.Prepend(new KeyValuePair<string, byte[]>(path, layout)));
 
             form.LoadLayout(path, true);
             return string.Equals(form.LocalSettings.ActiveLayout, path, StringComparison.Ordinal);
@@ -229,6 +230,96 @@ namespace GSTHD
         {
             visible = System.Drawing.Size.Empty;
             return files.Layout == null ? null : form.LoadPreview(files.Layout, path, files.ReadTemplate, area, out visible);
+        }
+
+        // Each downloaded layout and template, as downloaded: a file still matching it was not customized
+        internal const string DownloadedFile = "downloaded_layouts.json";
+
+        /// <summary>
+        /// Downloaded here, unchanged since (its templates too), and the repository has another version that this GSTHD
+        /// can use. False if anything is unknown (not downloaded here, offline...).
+        /// </summary>
+        public async Task<bool> IsOutdatedAsync(string path)
+        {
+            try
+            {
+                if (!IsLayoutPath(path)) return false;
+                var downloaded = ReadDownloaded();
+                var local = LocalFiles(path);
+                if (local == null || local.Any(file => !downloaded.TryGetValue(file.Key, out string fp) || fp != file.Value))
+                    return false;
+
+                var entry = (await ListAsync()).FirstOrDefault(e => string.Equals(e.Path, path, StringComparison.OrdinalIgnoreCase));
+                if (entry == null || entry.TooNew) return false;
+
+                var files = await FetchAsync(entry.Path);
+                if (files.Layout == null) return false;
+                var remote = files.Templates.Where(t => t.Value != null).Prepend(new KeyValuePair<string, byte[]>(path, files.Layout));
+                return remote.Any(file => !local.TryGetValue(file.Key, out string fp) || fp != Fingerprint(Text(file.Value)));
+            }
+            catch (Exception)
+            {
+                return false;   // offline, unreadable files...: checked again at the next load
+            }
+        }
+
+        // The layout and the templates it uses, with their fingerprints; null if one is missing or invalid
+        private static Dictionary<string, string> LocalFiles(string path)
+        {
+            var files = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            var pending = new Queue<string>(new[] { path });
+            while (pending.Count > 0)
+            {
+                string file = pending.Dequeue();
+                if (files.ContainsKey(file)) continue;
+                if (!File.Exists(file)) return null;
+                byte[] bytes = File.ReadAllBytes(file);
+                string fp = Fingerprint(Text(bytes));
+                if (fp == null) return null;
+                files[file] = fp;
+                foreach (string template in TemplateFiles(bytes)) pending.Enqueue(template);
+            }
+            return files;
+        }
+
+        // The JSON's SHA-256, formatting and line endings ignored; null if not JSON
+        private static string Fingerprint(string json)
+        {
+            try
+            {
+                string compact = JToken.Parse(json).ToString(Formatting.None);
+                using (var sha = System.Security.Cryptography.SHA256.Create())
+                    return string.Concat(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(compact)).Select(b => b.ToString("x2")));
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private static Dictionary<string, string> ReadDownloaded()
+        {
+            var downloaded = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            if (!File.Exists(DownloadedFile)) return downloaded;
+            try
+            {
+                foreach (var file in JObject.Parse(File.ReadAllText(DownloadedFile)).Properties())
+                    if (file.Value.Type == JTokenType.String) downloaded[file.Name] = (string)file.Value;
+            }
+            catch (Exception ex) when (ex is JsonException || ex is IOException || ex is UnauthorizedAccessException) { }
+            return downloaded;
+        }
+
+        private static void Record(IEnumerable<KeyValuePair<string, byte[]>> files)
+        {
+            var downloaded = ReadDownloaded();
+            foreach (var file in files) downloaded[file.Key] = Fingerprint(Text(file.Value));
+            var json = new JObject(downloaded.OrderBy(f => f.Key, StringComparer.OrdinalIgnoreCase).Select(f => new JProperty(f.Key, f.Value)));
+            try
+            {
+                File.WriteAllText(DownloadedFile, json.ToString());
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }   // only no update notice
         }
 
         private static void Show(IWin32Window owner, string text)

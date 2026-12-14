@@ -349,7 +349,9 @@ namespace GSTHD
                 Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("No layouts found") { Enabled = false });
 
             Items.LoadLayout.DropDownItems.Add(new ToolStripSeparator());
-            Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Download…", null, Menu_DownloadLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
+            downloadItem = new ToolStripMenuItem("Download…", null, Menu_DownloadLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor };
+            Items.LoadLayout.DropDownItems.Add(downloadItem);
+            MenuTheme.SetDot(downloadItem, layoutUpdate);
             Items.LoadLayout.DropDownItems.Add(new ToolStripMenuItem("Import Layout File…", null, Menu_ImportLayout) { ForeColor = Items.LoadLayout.DropDown.ForeColor });
 
             CheckActiveLayout();
@@ -419,6 +421,16 @@ namespace GSTHD
             CheckActiveLayout(Items.LoadLayout.DropDownItems, FullPath(ActiveLayoutPath(LocalSettings.ActiveLayout)));
         }
 
+        private bool layoutUpdate;
+        private ToolStripMenuItem downloadItem;
+
+        /// <summary>The active layout has a newer version: a dot on Layouts and on Download, where it is updated.</summary>
+        internal void ShowLayoutUpdate(bool available)
+        {
+            layoutUpdate = available;
+            MenuTheme.SetDot(Items.LoadLayout, available);
+            MenuTheme.SetDot(downloadItem, available);
+        }
         // Submenus leading to the active layout are checked too. True if found here.
         private static bool CheckActiveLayout(ToolStripItemCollection items, string active)
         {

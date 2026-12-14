@@ -25,6 +25,7 @@ namespace GSTHD
         public DownloadLayoutForm(MainForm form) : base(form.BackColor)
         {
             downloader = new LayoutDownloader(form);
+            outdated = form.OutdatedLayout;
 
             Text = "Download Layout";
             ClientSize = new Size(Dpi.Px(620), Dpi.Px(460));
@@ -45,7 +46,11 @@ namespace GSTHD
                 ForeColor = foreground,
                 TreeViewNodeSorter = new FoldersFirst(),
                 NoteColor = Dimmed,
-                Note = node => node.Tag is LayoutDownloader.Entry ? LayoutDownloader.NeedsNewerVersion : null,
+                UpdateColor = CustomTitleBar.UpdateAccent(dark),
+                Note = node => node.Tag is LayoutDownloader.Entry ? LayoutDownloader.NeedsNewerVersion
+                    : IsOutdated(node) ? UpdateAvailable : null,
+                IsUpdate = IsOutdated,
+                Dot = LeadsToOutdated,
             };
             message = new Label
             {
@@ -262,10 +267,23 @@ namespace GSTHD
         /// A note at the right of some rows, drawn after Windows paints the tree (owner drawing would leave Windows'
         /// own text and selection to redo), only where it repainted: drawn twice, antialiased text thickens.
         /// </summary>
+        // The active layout, if the repository has a newer version: shown on it and on the folders leading to it
+        private readonly string outdated;
+        private const string UpdateAvailable = "update available";
+
+        private bool IsOutdated(TreeNode node) =>
+            outdated != null && node.Tag is string path && string.Equals(path, outdated, StringComparison.OrdinalIgnoreCase);
+
+        private bool LeadsToOutdated(TreeNode node) =>
+            node.Tag == null && node.Nodes.Cast<TreeNode>().Any(child => IsOutdated(child) || LeadsToOutdated(child));
+
         private class NoteTreeView : TreeView
         {
             public Func<TreeNode, string> Note = node => null;
-            public Color NoteColor;
+            public Color NoteColor, UpdateColor;
+            public Func<TreeNode, bool> IsUpdate = node => false;
+            // An update-colored dot after the text
+            public Func<TreeNode, bool> Dot = node => false;
 
             private static int NoteMargin => Dpi.Px(8);   // from the right edge
             private static int NoteGap => Dpi.Px(12);     // between the node's text and its note
@@ -326,11 +344,18 @@ namespace GSTHD
                         g.Clip = clip;
                         for (var node = TopNode; node != null && node.Bounds.Top < ClientSize.Height; node = node.NextVisibleNode)
                         {
+                            var bounds = node.Bounds;
+                            if (Dot(node))
+                            {
+                                float r = CustomTitleBar.UpdateDotRadius, x = bounds.Right + 2 * r, y = bounds.Top + bounds.Height / 2f;
+                                g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                                using (var brush = new SolidBrush(UpdateColor))
+                                    g.FillEllipse(brush, x - r, y - r, 2 * r, 2 * r);
+                            }
                             string note = Note(node);
                             if (note == null) continue;
-                            var bounds = node.Bounds;
                             var row = Rectangle.FromLTRB(bounds.Right, bounds.Top, ClientSize.Width - NoteMargin, bounds.Bottom);
-                            TextRenderer.DrawText(g, note, Font, row, NoteColor,
+                            TextRenderer.DrawText(g, note, Font, row, IsUpdate(node) ? UpdateColor : NoteColor,
                                 TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis);
                         }
                     }

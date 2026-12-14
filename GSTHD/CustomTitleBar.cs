@@ -23,8 +23,12 @@ namespace GSTHD
         public static int ButtonsWidth => ButtonWidth * ButtonCount;
         private static readonly float DotRadius = 1.5f * (float)Dpi.Scale;
         private static readonly float DotSpacing = 6f * (float)Dpi.Scale;
-        private static readonly float UpdateDotRadius = 3f * (float)Dpi.Scale;
-        private static readonly float UpdateDotOffset = 3f * (float)Dpi.Scale;
+        internal static readonly float UpdateDotRadius = 3f * (float)Dpi.Scale;
+
+        /// <summary>Windows 11's orange: noticed without being an error.</summary>
+        internal static Color UpdateAccent(bool dark) => dark ? Color.FromArgb(247, 99, 12) : Color.FromArgb(202, 80, 16);
+        private static readonly float UpdateDotGap = 3f * (float)Dpi.Scale;
+        private static readonly float UpdateDotRise = 4f * (float)Dpi.Scale;
 
         // Left to right
         private const int MenuButton = 0;
@@ -338,10 +342,9 @@ namespace GSTHD
                     }
                     if (updateAvailable)
                     {
-                        // Above the right dot, in Windows 11's orange: noticed without being an error
-                        Color accent = dark ? Color.FromArgb(247, 99, 12) : Color.FromArgb(202, 80, 16);
-                        float x = cx + DotSpacing + UpdateDotOffset, y = cy - UpdateDotOffset - DotRadius;
-                        using (var brush = new SolidBrush(accent))
+                        // Up and right of the three dots, without touching them
+                        float x = cx + DotSpacing + DotRadius + UpdateDotGap + UpdateDotRadius, y = cy - UpdateDotRise - DotRadius;
+                        using (var brush = new SolidBrush(UpdateAccent(dark)))
                             g.FillEllipse(brush, x - UpdateDotRadius, y - UpdateDotRadius, 2 * UpdateDotRadius, 2 * UpdateDotRadius);
                     }
                     break;

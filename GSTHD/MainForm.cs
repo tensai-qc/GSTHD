@@ -91,10 +91,38 @@ namespace GSTHD
         /// <summary>A newer release on GitHub: a notice in the menu and a dot on its button, nothing else.</summary>
         internal async void CheckForUpdate()
         {
+            checkLayoutUpdates = true;
+            CheckLayoutUpdate();
+
             var release = await UpdateCheck.NewerReleaseAsync(typeof(MainForm).Assembly.GetName().Version);
             if (release == null || IsDisposed || appMenu == null) return;
             appMenu.ShowUpdate(release);
+            appUpdateAvailable = true;
             titleBar.UpdateAvailable = true;
+        }
+
+        private bool checkLayoutUpdates, appUpdateAvailable;
+
+        /// <summary>The active layout, downloaded and not customized, has a newer version: dots up to it, through Download.</summary>
+        private async void CheckLayoutUpdate()
+        {
+            string path = LocalSettings?.ActiveLayout;
+            ShowOutdatedLayout(null);
+            if (!checkLayoutUpdates || ActiveLayout == null || path == null) return;
+
+            bool outdated = await new LayoutDownloader(this).IsOutdatedAsync(path);
+            if (outdated && !IsDisposed && LocalSettings.ActiveLayout == path)
+                ShowOutdatedLayout(path);
+        }
+
+        /// <summary>The active layout, if it has a newer version in the repository ("Layouts/Tensai/S10.json").</summary>
+        internal string OutdatedLayout { get; private set; }
+
+        private void ShowOutdatedLayout(string path)
+        {
+            OutdatedLayout = path;
+            appMenu?.ShowLayoutUpdate(path != null);
+            titleBar.UpdateAvailable = appUpdateAvailable || path != null;
         }
 
         protected override void OnHandleCreated(EventArgs e)
@@ -303,6 +331,7 @@ namespace GSTHD
             JsonIO.Write(LocalSettings, LocalSettings.LocalSettingsFileName);
             PostloadLayout();
             ShowLoadWarnings();
+            CheckLayoutUpdate();
         }
 
         /// <param name="marks">The user's marks (Layout.SaveState) to put back, if the layout loads.</param>
@@ -318,6 +347,7 @@ namespace GSTHD
                 // The settings were reloaded: the previous layout is not kept, as at startup
                 RemoveLayout();
                 ShowWithoutLayout();
+                ShowOutdatedLayout(null);
                 if (!(ex is NoLayoutException)) ShowErrorMessage(ex);
                 return;
             }
@@ -328,7 +358,10 @@ namespace GSTHD
             oldLayout?.Dispose();
             PostloadLayout();
             if (marks == null)
+            {
                 ShowLoadWarnings();
+                CheckLayoutUpdate();
+            }
             else
             {
                 ActiveLayout.RestoreState(marks);

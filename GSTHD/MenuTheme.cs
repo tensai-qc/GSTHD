@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 
 namespace GSTHD
@@ -35,6 +36,18 @@ namespace GSTHD
                 ApplyForeColor(child, foreground);
         }
 
+        private static readonly ConditionalWeakTable<ToolStripItem, object> dotted = new ConditionalWeakTable<ToolStripItem, object>();
+
+        /// <summary>An orange dot after the item's text, as on the menu button: an update.</summary>
+        public static void SetDot(ToolStripItem item, bool dot)
+        {
+            if (HasDot(item) == dot) return;
+            if (dot) dotted.Add(item, null);
+            else dotted.Remove(item);
+            item.Invalidate();
+        }
+
+        public static bool HasDot(ToolStripItem item) => dotted.TryGetValue(item, out _);
         /// <summary>The color with a share (0 to 1) of the background mixed in.</summary>
         public static Color Blend(Color color, Color background, float amount)
         {
@@ -83,6 +96,17 @@ namespace GSTHD
                 if (shortcut && item.Enabled)
                     e.TextColor = Blend(e.TextColor, ColorTable.ToolStripDropDownBackground, ShortcutDimming);
                 base.OnRenderItemText(e);
+
+                // Not for the shortcut column, painted for each item even without a shortcut
+                if (e.Text == e.Item.Text && HasDot(e.Item))
+                {
+                    Size text = TextRenderer.MeasureText(e.Graphics, e.Text, e.TextFont, e.TextRectangle.Size, e.TextFormat);
+                    float r = CustomTitleBar.UpdateDotRadius;
+                    float x = e.TextRectangle.X + text.Width + 2 * r, y = e.TextRectangle.Y + e.TextRectangle.Height / 2f;
+                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
+                    using (var brush = new SolidBrush(CustomTitleBar.UpdateAccent(isDark)))
+                        e.Graphics.FillEllipse(brush, x - r, y - r, 2 * r, 2 * r);
+                }
             }
 
             private const float ShortcutDimming = 0.35f;   // share of the background mixed into a shortcut's color
