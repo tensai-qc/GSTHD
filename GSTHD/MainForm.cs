@@ -43,8 +43,7 @@ namespace GSTHD
             titleBar = new CustomTitleBar(this);
             edgeResize = new EdgeResize(this, WindowSizeAt, SetScale, () => LocalSettings?.ResizeByEdges ?? false);
 
-            int version = Text.LastIndexOf(" v", StringComparison.Ordinal);
-            titleBar.ShortTitle = "GSTHD" + (version >= 0 ? Text.Substring(version) : "");
+            titleBar.ShortTitle = "GSTHD";
             titleBar.MenuClicked += (s, e) =>
             {
                 if (appMenu == null) return;

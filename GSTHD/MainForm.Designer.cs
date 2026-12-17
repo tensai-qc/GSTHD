@@ -46,10 +46,7 @@ namespace GSTHD
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.None;
             this.Icon = ((System.Drawing.Icon)(resources.GetObject("$this.Icon")));
             this.Name = "Form1";
-            // this.Text = "Gossip Stones Tracker HD v0.3";
-            // this assembly rather than the entry one: the same in the application, and set in a test host too
-            var assembly = typeof(MainForm).Assembly.GetName();
-            this.Text = $"{typeof(MainForm).Assembly.GetCustomAttribute<AssemblyTitleAttribute>().Title} v{assembly.Version.Major}.{assembly.Version.Minor}";
+            this.Text = typeof(MainForm).Assembly.GetCustomAttribute<AssemblyTitleAttribute>().Title;
 
             this.Load += new System.EventHandler(this.Initialize);
             // this.KeyDown += new System.Windows.Forms.KeyEventHandler(MainForm_KeyDown);
