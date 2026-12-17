@@ -294,18 +294,24 @@ namespace GSTHD
                 renderer.DrawBackground(g, new Rectangle(Point.Empty, size));
             }
 
+            var rect = new Rectangle(Point.Empty, size);
+            var data = bmp.LockBits(rect, System.Drawing.Imaging.ImageLockMode.ReadWrite, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            var pixels = new byte[data.Stride * size.Height];
+            Marshal.Copy(data.Scan0, pixels, 0, pixels.Length);
             for (int y = 0; y < size.Height; y++)
             {
-                for (int x = 0; x < size.Width; x++)
+                for (int i = y * data.Stride, end = i + size.Width * 4; i < end; i += 4)
                 {
-                    Color c = bmp.GetPixel(x, y);
-                    float a = System.Math.Max(c.R, System.Math.Max(c.G, c.B)) / 255f;
-                    bmp.SetPixel(x, y, Color.FromArgb(
-                        (int)(background.R + (borderColor.R - background.R) * a),
-                        (int)(background.G + (borderColor.G - background.G) * a),
-                        (int)(background.B + (borderColor.B - background.B) * a)));
+                    // BGRA
+                    float a = System.Math.Max(pixels[i + 2], System.Math.Max(pixels[i + 1], pixels[i])) / 255f;
+                    pixels[i] = (byte)(background.B + (borderColor.B - background.B) * a);
+                    pixels[i + 1] = (byte)(background.G + (borderColor.G - background.G) * a);
+                    pixels[i + 2] = (byte)(background.R + (borderColor.R - background.R) * a);
+                    pixels[i + 3] = 255;
                 }
             }
+            Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
+            bmp.UnlockBits(data);
 
             tintedBorder = bmp;
             return bmp;
